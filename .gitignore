@@ -1,0 +1,8 @@
+# report build intermediates
+report/output/
+# python / temp
+__pycache__/
+*.pyc
+*.bak
+.DS_Store
+Thumbs.db
