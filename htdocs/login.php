@@ -1,8 +1,10 @@
 <?php
 require_once __DIR__ . '/includes/db.php';
+require_once __DIR__ . '/includes/pet-filters.php';
+$filters = pet_filters($_GET);
 
 $petId = max(0, (int)($_GET['pet'] ?? 0));
-$petQuery = $petId ? '?pet=' . $petId : '';
+$petQuery = $petId ? '?' . http_build_query(['pet'=>$petId] + $filters) : '';
 if (is_logged_in()) {
     redirect('index.php');
 }
@@ -26,7 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             get_pdo()->prepare('UPDATE users SET last_login_at = NOW() WHERE user_id = ?')
                      ->execute([$user['user_id']]);
             audit('login', 'users', (int)$user['user_id'], 'User logged in');
-            redirect($petId > 0 ? 'pet_detail.php?id=' . $petId : 'index.php');
+            redirect($petId > 0 ? 'pet_detail.php?' . http_build_query(['id'=>$petId] + $filters) : 'index.php');
         }
     } else {
         $error = 'Invalid username or password.';

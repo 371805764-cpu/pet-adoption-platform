@@ -1,9 +1,11 @@
 <?php
 require_once __DIR__ . '/includes/db.php';
+require_once __DIR__ . '/includes/pet-filters.php';
+$filters = pet_filters($_GET);
 
-$q          = trim($_GET['q'] ?? '');
-$categoryId = isset($_GET['category']) && $_GET['category'] !== '' ? (int)$_GET['category'] : null;
-$status     = $_GET['status'] ?? 'available';
+$q = $filters['q'] ?? '';
+$categoryId = $filters['category'] ?? null;
+$status = $filters['status'] ?? 'available';
 
 $categories = get_pdo()->query('SELECT * FROM pet_categories ORDER BY category_id')->fetchAll();
 
@@ -99,7 +101,7 @@ require __DIR__ . '/includes/portrait.php';
 <div class="row g-4">
     <?php foreach ($pets as $pet): ?>
     <div class="col-sm-6 col-lg-3">
-        <a class="listing" href="<?= e(app_url('pet_detail.php?id=' . $pet['pet_id'])) ?>">
+        <a class="listing" href="<?= e(app_url('pet_detail.php?' . http_build_query(['id'=>$pet['pet_id']] + $filters))) ?>">
             <?php portrait($pet); ?>
             <span class="badge-soft bg-<?= e($pet['status']) ?>"><?= e(ucfirst($pet['status'])) ?></span>
             <div class="bio">

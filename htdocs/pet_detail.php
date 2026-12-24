@@ -1,7 +1,11 @@
 <?php
 require_once __DIR__ . '/includes/db.php';
+require_once __DIR__ . '/includes/pet-filters.php';
+$filters = pet_filters($_GET);
 
-$petId = isset($_GET['id']) ? (int)$_GET['id'] : 0;
+$backUrl = 'index.php' . ($filters ? '?' . http_build_query($filters) : '') . '#pets';
+$petId = (int)($_GET['id'] ?? 0);
+$loginUrl = 'login.php?' . http_build_query(['pet'=>$petId] + $filters);
 $stmt = get_pdo()->prepare(
     'SELECT p.*, COALESCE(fn_age_months(p.birth_date), p.age_months) AS current_age, b.breed_name, c.category_name, s.name AS shelter_name, s.city AS shelter_city
      FROM pets p
@@ -23,7 +27,7 @@ if (!$pet) {
     http_response_code(404);
     $pageTitle = 'Pet not found';
     require __DIR__ . '/includes/header.php';
-    echo '<div class="alert alert-warning">Sorry, that pet could not be found. <a href="' . e(app_url('index.php')) . '">Back to pets</a></div>';
+    echo '<div class="alert alert-warning">Sorry, that pet could not be found. <a href="' . e(app_url($backUrl)) . '">Back to pets</a></div>';
     require __DIR__ . '/includes/footer.php';
     exit;
 }
@@ -33,7 +37,7 @@ $applyError = null;
 // Handle the adoption application form
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['apply'])) {
     if (!is_logged_in()) {
-        redirect('login.php');
+        redirect($loginUrl);
     }
     $motivation = trim($_POST['motivation'] ?? '');
     $livingArea = trim($_POST['living_area'] ?? '');
@@ -61,6 +65,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['apply'])) {
 
 $u = current_user();
 $myApps = [];
+$adoptedOn = null;
 if ($u) {
     $s2 = get_pdo()->prepare(
         'SELECT status, submitted_at FROM adoption_applications
@@ -68,6 +73,11 @@ if ($u) {
     );
     $s2->execute([$u['user_id'], $petId]);
     $myApps = $s2->fetchAll();
+    if ($pet['status'] === 'adopted' && in_array('approved', array_column($myApps, 'status'), true)) {
+        $record = get_pdo()->prepare('SELECT adoption_date FROM adoption_records WHERE pet_id=? AND adopter_id=?');
+        $record->execute([$petId, $u['user_id']]);
+        $adoptedOn = $record->fetchColumn();
+    }
 }
 
 $adoptionPage = true;
@@ -76,7 +86,7 @@ require __DIR__ . '/includes/header.php';
 require __DIR__ . '/includes/portrait.php';
 ?>
 <div class="adoption">
-    <a class="back-pets" href="<?= e(app_url('index.php#pets')) ?>">← Back to all pets</a>
+    <a class="back-pets" href="<?= e(app_url($backUrl)) ?>">← <?= $filters ? 'Back to results' : 'Back to all pets' ?></a>
     <div class="pet-layout">
         <aside class="pet-location">
             <?php portrait($pet); ?>
@@ -109,7 +119,13 @@ require __DIR__ . '/includes/portrait.php';
             </div>
             <p class="health-note"><strong>Health</strong> · <?= e(ucfirst(str_replace('_', ' ', $pet['health_status']))) ?></p>
 
-        <?php if (in_array('pending', array_column($myApps, 'status'), true)): ?>
+        <?php if ($adoptedOn): ?>
+            <section class="homecoming">
+                <h2>Welcome home, <?= e($pet['nickname']) ?>!</h2>
+                <p>You adopted <?= e($pet['nickname']) ?> on <?= date('M j, Y', strtotime($adoptedOn)) ?>.</p>
+                <a href="<?= e(app_url('my_applications.php?status=approved')) ?>">View approved applications →</a>
+            </section>
+        <?php elseif (in_array('pending', array_column($myApps, 'status'), true)): ?>
             <div class="alert alert-info">
                 <strong>Application pending</strong> &middot; Your application is under review.
                 <a href="<?= e(app_url('my_applications.php')) ?>">View or withdraw application</a>
@@ -123,7 +139,7 @@ require __DIR__ . '/includes/portrait.php';
             <?php endif; ?>
 
             <?php if (!$u): ?>
-                <a class="btn btn-brand" href="<?= e(app_url('login.php?pet=' . $petId)) ?>">Log in to apply →</a>
+                <a class="btn btn-brand" href="<?= e(app_url($loginUrl)) ?>">Log in to apply →</a>
             <?php elseif ($u['status'] === 'frozen'): ?>
                 <div class="alert alert-danger">Your account is frozen, so you cannot submit new applications.</div>
             <?php else: ?>

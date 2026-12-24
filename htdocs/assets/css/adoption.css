@@ -79,3 +79,33 @@
     .pet-facts { grid-template-columns:repeat(2,minmax(0,1fr)) }
     .profile-box { padding:18px }
 }
+
+.homecoming {
+    background:#dff2e7 url('../art/flutter.svg') right 12px top 10px / 74px no-repeat;
+    border-radius:20px; padding:22px; margin-top:22px;
+}
+.homecoming h2 {font:700 26px/1.2 Georgia,serif; padding-right:60px}
+.homecoming a {font-size:14px; font-weight:600; color:#16563f}
+.profile-box {scroll-margin-top:18px}
+.profile-box summary {font:700 24px Georgia,serif}
+.profile-form fieldset {margin-top:18px; padding:16px 20px 20px; background:#fff6e4; border-radius:18px}
+.profile-form fieldset:nth-of-type(2) {background:#eef7f0}
+.profile-form fieldset:nth-of-type(3) {background:#fff0e9}
+.profile-form legend {float:none; width:auto; margin:0 0 8px; font-weight:650; font-size:18px}
+.profile-form legend img {width:44px; margin-right:10px; vertical-align:middle}
+.profile-form label {font-size:14px; font-weight:600}
+.profile-form label small {color:#637066; font-weight:400; margin-left:6px}
+.profile-form .form-control,.profile-form .form-select {border-radius:12px; min-width:0; min-height:44px; border-color:#dce4d9}
+.profile-form .form-check {margin-bottom:10px}
+.profile-form .alert {margin-top:14px}
+@media(max-width:767px) {
+    .profile-form fieldset {padding:12px; margin-top:14px}
+    .profile-form .row {--bs-gutter-x:10px; --bs-gutter-y:10px}
+    .profile-form .btn {width:100%}
+    .profile-form .form-select,.profile-form .form-control {font-size:14px; padding-left:8px}
+    .profile-form .form-check {margin:4px 0}
+    .profile-box summary {font-size:21px}
+}
+@media(max-width:420px) {
+    .profile-form fieldset:first-of-type .col-6 {width:100%}
+}

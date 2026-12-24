@@ -25,32 +25,48 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['withdraw'])) {
     redirect('my_applications.php');
 }
 
-// Allow the applicant to maintain their personal profile (1:1 user_profiles).
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_profile'])) {
-    $gender   = ($_POST['gender'] ?? '') ?: null;
-    $birth    = $_POST['birth_date'] ?: null;
-    $province = trim($_POST['province'] ?? '');
-    $city     = trim($_POST['city'] ?? '');
-    $district = trim($_POST['district'] ?? '');
-    $phone    = trim($_POST['phone'] ?? '');
-    $occup    = trim($_POST['occupation'] ?? '');
-    $housing  = ($_POST['housing_type'] ?? '') ?: null;
-    $other    = isset($_POST['has_other_pets']) ? 1 : 0;
-
-    $stmt = get_pdo()->prepare(
-        'UPDATE user_profiles
-            SET gender=?, birth_date=?, province=?, city=?, district=?, phone=?,
-                occupation=?, housing_type=?, has_other_pets=?
-          WHERE user_id=?'
-    );
-    $stmt->execute([$gender, $birth, $province, $city, $district, $phone, $occup, $housing, $other, $u['user_id']]);
-    flash('Profile updated.');
-    redirect('my_applications.php');
-}
-
+$today = get_pdo()->query('SELECT CURDATE()')->fetchColumn();
+$profileErrors = [];
 $profile = get_pdo()->prepare('SELECT * FROM user_profiles WHERE user_id = ?');
 $profile->execute([$u['user_id']]);
 $profile = $profile->fetch() ?: [];
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_profile'])) {
+    $limits = ['phone'=>30, 'province'=>80, 'city'=>80, 'district'=>80, 'occupation'=>80];
+    foreach ($limits as $field=>$limit) {
+        $profile[$field] = trim($_POST[$field] ?? '');
+        if (preg_match_all('/./us', $profile[$field]) > $limit) {
+            $profileErrors[$field] = ucfirst($field) . " must be $limit characters or fewer.";
+        }
+    }
+    $profile['gender'] = ($_POST['gender'] ?? '') ?: null;
+    $profile['housing_type'] = ($_POST['housing_type'] ?? '') ?: null;
+    $profile['has_other_pets'] = isset($_POST['has_other_pets']) ? 1 : 0;
+    $birth = trim($_POST['birth_date'] ?? '');
+    $profile['birth_date'] = $birth === '' ? null : $birth;
+    if ($birth !== '') {
+        $parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $birth);
+        if (!$parsed || $parsed->format('Y-m-d') !== $birth || $birth < '1000-01-01' || $birth > $today) {
+            $profileErrors['birth_date'] = 'Enter a valid birth date no later than today.';
+        }
+    }
+
+    if (!$profileErrors) {
+        try {
+            $stmt = get_pdo()->prepare(
+                'UPDATE user_profiles SET gender=?, birth_date=?, province=?, city=?, district=?,
+                 phone=?, occupation=?, housing_type=?, has_other_pets=? WHERE user_id=?'
+            );
+            $stmt->execute([$profile['gender'], $profile['birth_date'], $profile['province'],
+                $profile['city'], $profile['district'], $profile['phone'], $profile['occupation'],
+                $profile['housing_type'], $profile['has_other_pets'], $u['user_id']]);
+            flash('Profile updated.');
+            redirect('my_applications.php');
+        } catch (PDOException $ex) {
+            $profileErrors['form'] = 'Could not save your profile. Check your details and try again.';
+        }
+    }
+}
 
 $stmt = get_pdo()->prepare(
     'SELECT a.application_id, a.status, a.motivation, a.submitted_at, a.reviewed_at, a.review_comment,
@@ -139,61 +155,79 @@ require __DIR__ . '/includes/header.php';
             </div>
         </article>
     <?php endforeach; ?>
-    <details id="profile" class="profile-box" <?= !$apps ? 'open' : '' ?>>
+    <details id="profile" class="profile-box" <?= (!$apps || $profileErrors) ? 'open' : '' ?>>
         <summary>My personal profile</summary>
-<form method="post" class="pt-3">
+<form method="post" class="profile-form" action="#profile">
+    <?php if ($profileErrors): ?>
+        <div class="alert alert-danger" role="alert">
+            <?php foreach ($profileErrors as $error): ?><div><?= e($error) ?></div><?php endforeach; ?>
+        </div>
+    <?php endif; ?>
     <input type="hidden" name="save_profile" value="1">
-    <div class="row g-3">
-        <div class="col-md-4">
-            <label class="form-label" for="gender">Gender</label>
-            <select class="form-select" name="gender" id="gender">
-                <option value="">Prefer not to say</option>
-                <option value="male"   <?= ($profile['gender'] ?? '') === 'male' ? 'selected' : '' ?>>Male</option>
-                <option value="female" <?= ($profile['gender'] ?? '') === 'female' ? 'selected' : '' ?>>Female</option>
-                <option value="other"  <?= ($profile['gender'] ?? '') === 'other' ? 'selected' : '' ?>>Other</option>
-            </select>
-        </div>
-        <div class="col-md-4">
-            <label class="form-label" for="birth_date">Date of birth</label>
-            <input type="date" class="form-control" name="birth_date" id="birth_date" value="<?= e($profile['birth_date'] ?? '') ?>">
-        </div>
-        <div class="col-md-4">
-            <label class="form-label" for="phone">Phone</label>
-            <input class="form-control" name="phone" id="phone" value="<?= e($profile['phone'] ?? '') ?>">
-        </div>
-        <div class="col-md-4">
-            <label class="form-label" for="province">Province</label>
-            <input class="form-control" name="province" id="province" value="<?= e($profile['province'] ?? '') ?>">
-        </div>
-        <div class="col-md-4">
-            <label class="form-label" for="city">City</label>
-            <input class="form-control" name="city" id="city" value="<?= e($profile['city'] ?? '') ?>">
-        </div>
-        <div class="col-md-4">
-            <label class="form-label" for="district">District</label>
-            <input class="form-control" name="district" id="district" value="<?= e($profile['district'] ?? '') ?>">
-        </div>
-        <div class="col-md-4">
-            <label class="form-label" for="occupation">Occupation</label>
-            <input class="form-control" name="occupation" id="occupation" value="<?= e($profile['occupation'] ?? '') ?>">
-        </div>
-        <div class="col-md-4">
-            <label class="form-label" for="housing_type">Housing type</label>
-            <select class="form-select" name="housing_type" id="housing_type">
-                <option value="">Not specified</option>
-                <option value="apartment" <?= ($profile['housing_type'] ?? '') === 'apartment' ? 'selected' : '' ?>>Apartment</option>
-                <option value="house"     <?= ($profile['housing_type'] ?? '') === 'house' ? 'selected' : '' ?>>House</option>
-                <option value="dormitory" <?= ($profile['housing_type'] ?? '') === 'dormitory' ? 'selected' : '' ?>>Dormitory</option>
-                <option value="other"     <?= ($profile['housing_type'] ?? '') === 'other' ? 'selected' : '' ?>>Other</option>
-            </select>
-        </div>
-        <div class="col-md-4 d-flex align-items-end">
-            <div class="form-check">
-                <input class="form-check-input" type="checkbox" name="has_other_pets" id="hasOther" <?= !empty($profile['has_other_pets']) ? 'checked' : '' ?>>
-                <label class="form-check-label" for="hasOther">I already have other pets</label>
+    <fieldset>
+        <legend><img src="<?= e(app_url('assets/art/peek-1.svg')) ?>" alt="">About you</legend>
+        <div class="row g-3">
+            <div class="col-6 col-md-4">
+                <label class="form-label" for="gender">Gender</label>
+                <select class="form-select" name="gender" id="gender">
+                    <option value="">Prefer not to say</option>
+                    <option value="male"   <?= ($profile['gender'] ?? '') === 'male' ? 'selected' : '' ?>>Male</option>
+                    <option value="female" <?= ($profile['gender'] ?? '') === 'female' ? 'selected' : '' ?>>Female</option>
+                    <option value="other"  <?= ($profile['gender'] ?? '') === 'other' ? 'selected' : '' ?>>Other</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-4">
+                <label class="form-label" for="birth_date">Date of birth</label>
+                <input type="date" class="form-control" name="birth_date" id="birth_date" min="1000-01-01" max="<?= e($today) ?>" value="<?= e($profile['birth_date'] ?? '') ?>">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="phone">Phone <small>Up to 30 characters</small></label>
+                <input class="form-control" name="phone" id="phone" type="tel" autocomplete="tel" maxlength="30" value="<?= e($profile['phone'] ?? '') ?>">
             </div>
         </div>
-    </div>
+    </fieldset>
+    <fieldset>
+        <legend><img src="<?= e(app_url('assets/art/peek-5.svg')) ?>" alt="">Where you live</legend>
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label" for="province">Province</label>
+                <input class="form-control" name="province" id="province" maxlength="80" value="<?= e($profile['province'] ?? '') ?>">
+            </div>
+            <div class="col-6 col-md-4">
+                <label class="form-label" for="city">City</label>
+                <input class="form-control" name="city" id="city" maxlength="80" value="<?= e($profile['city'] ?? '') ?>">
+            </div>
+            <div class="col-6 col-md-4">
+                <label class="form-label" for="district">District</label>
+                <input class="form-control" name="district" id="district" maxlength="80" value="<?= e($profile['district'] ?? '') ?>">
+            </div>
+        </div>
+    </fieldset>
+    <fieldset>
+        <legend><img src="<?= e(app_url('assets/art/peek-6.svg')) ?>" alt="">Life at home</legend>
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label" for="occupation">Occupation</label>
+                <input class="form-control" name="occupation" id="occupation" maxlength="80" value="<?= e($profile['occupation'] ?? '') ?>">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="housing_type">Housing type</label>
+                <select class="form-select" name="housing_type" id="housing_type">
+                    <option value="">Not specified</option>
+                    <option value="apartment" <?= ($profile['housing_type'] ?? '') === 'apartment' ? 'selected' : '' ?>>Apartment</option>
+                    <option value="house"     <?= ($profile['housing_type'] ?? '') === 'house' ? 'selected' : '' ?>>House</option>
+                    <option value="dormitory" <?= ($profile['housing_type'] ?? '') === 'dormitory' ? 'selected' : '' ?>>Dormitory</option>
+                    <option value="other"     <?= ($profile['housing_type'] ?? '') === 'other' ? 'selected' : '' ?>>Other</option>
+                </select>
+            </div>
+            <div class="col-md-4 d-flex align-items-end">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="has_other_pets" id="hasOther" <?= !empty($profile['has_other_pets']) ? 'checked' : '' ?>>
+                    <label class="form-check-label" for="hasOther">I already have other pets</label>
+                </div>
+            </div>
+        </div>
+    </fieldset>
     <div class="mt-3">
         <button class="btn btn-brand">Save profile</button>
     </div>

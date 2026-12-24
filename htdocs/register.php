@@ -1,8 +1,10 @@
 <?php
 require_once __DIR__ . '/includes/db.php';
+require_once __DIR__ . '/includes/pet-filters.php';
+$filters = pet_filters($_GET);
 
 $petId = max(0, (int)($_GET['pet'] ?? 0));
-$petQuery = $petId ? '?pet=' . $petId : '';
+$petQuery = $petId ? '?' . http_build_query(['pet'=>$petId] + $filters) : '';
 if (is_logged_in()) {
     redirect('index.php');
 }
