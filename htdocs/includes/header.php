@@ -30,6 +30,9 @@ $u = current_user();
         <link href="<?= e(app_url('assets/css/pet-manager.css')) ?>" rel="stylesheet">
         <script defer src="<?= e(app_url('assets/js/pet-manager.js')) ?>"></script>
     <?php endif; ?>
+    <?php if (!empty($reviewPage)): ?>
+        <link href="<?= e(app_url('assets/css/reviews.css')) ?>" rel="stylesheet">
+    <?php endif; ?>
 </head>
 <body<?= !empty($isHome) ? ' class="home"' : '' ?>>
 <nav class="navbar navbar-expand-lg">
