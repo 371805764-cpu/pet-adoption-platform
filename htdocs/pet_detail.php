@@ -3,7 +3,7 @@ require_once __DIR__ . '/includes/db.php';
 
 $petId = isset($_GET['id']) ? (int)$_GET['id'] : 0;
 $stmt = get_pdo()->prepare(
-    'SELECT p.*, b.breed_name, c.category_name, s.name AS shelter_name, s.city AS shelter_city
+    'SELECT p.*, COALESCE(fn_age_months(p.birth_date), p.age_months) AS current_age, b.breed_name, c.category_name, s.name AS shelter_name, s.city AS shelter_city
      FROM pets p
      LEFT JOIN breeds b         ON b.breed_id = p.breed_id
      LEFT JOIN pet_categories c ON c.category_id = b.category_id
@@ -12,6 +12,12 @@ $stmt = get_pdo()->prepare(
 );
 $stmt->execute([$petId]);
 $pet = $stmt->fetch();
+if ($pet && $pet['status'] === 'removed' && !is_admin()) {
+    // Preserve access through the applicant's history, but hide archived public listings.
+    $linked = get_pdo()->prepare('SELECT 1 FROM adoption_applications WHERE user_id=? AND pet_id=? LIMIT 1');
+    $linked->execute([$_SESSION['user_id'] ?? 0, $petId]);
+    if (!$linked->fetchColumn()) $pet = false;
+}
 
 if (!$pet) {
     http_response_code(404);
@@ -90,7 +96,7 @@ require __DIR__ . '/includes/portrait.php';
             <p><?= e($pet['breed_name'] ?? 'Unknown breed') ?> · <?= e($pet['category_name'] ?? 'Other') ?></p>
             <dl class="pet-facts">
                 <div><dt>Gender</dt><dd><?= e(ucfirst($pet['gender'])) ?></dd></div>
-                <div><dt>Age (approx.)</dt><dd><?= $pet['age_months'] !== null ? (int)$pet['age_months'] . ' mo' : 'Unknown' ?></dd></div>
+                <div><dt>Age (approx.)</dt><dd><?= $pet['current_age'] !== null ? (int)$pet['current_age'] . ' mo' : 'Unknown' ?></dd></div>
                 <div><dt>Weight</dt><dd><?= $pet['weight_kg'] ? (float)$pet['weight_kg'] . ' kg' : 'Unknown' ?></dd></div>
                 <div><dt>Color</dt><dd><?= e($pet['color'] ?: 'Unknown') ?></dd></div>
             </dl>

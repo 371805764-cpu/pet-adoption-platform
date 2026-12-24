@@ -2,10 +2,24 @@
 require_once __DIR__ . '/../includes/db.php';
 require_admin();
 
+$today = get_pdo()->query('SELECT CURDATE()')->fetchColumn();
+$recordId = (int)($_POST['record_id'] ?? $_GET['record'] ?? 0);
+$adoption = get_pdo()->prepare('SELECT adoption_date FROM adoption_records WHERE record_id=?');
+$adoption->execute([$recordId]);
+$adoptedOn = $adoption->fetchColumn();
+if ($recordId && !$adoptedOn) {
+    flash('Adoption record not found.', 'warning');
+    redirect('admin/followups.php');
+}
+
 // Add a new follow-up visit
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_visit'])) {
-    $recordId  = (int)$_POST['record_id'];
-    $visitDate = $_POST['visit_date'] ?: date('Y-m-d');
+    $visitDate = $_POST['visit_date'] ?? '';
+    $parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $visitDate);
+    if (!$adoptedOn || !$parsed || $parsed->format('Y-m-d') !== $visitDate || $visitDate < $adoptedOn || $visitDate > $today) {
+        flash('Visit date must be between the adoption date and today.', 'danger');
+        redirect('admin/followups.php?record=' . $recordId);
+    }
     $method    = $_POST['visit_method'] ?? 'phone';
     $condition = $_POST['pet_condition'] ?? 'good';
     $remark    = trim($_POST['remark'] ?? '');
@@ -15,12 +29,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_visit'])) {
         audit('add_follow_up', 'follow_up_visits', null, 'Added follow-up for record #' . $recordId);
         flash('Follow-up visit recorded.');
     } catch (PDOException $ex) {
-        flash('Failed to record visit: ' . $ex->getMessage(), 'danger');
+        flash('Could not record the visit. Check the adoption record and visit date.', 'danger');
     }
     redirect('admin/followups.php?record=' . $recordId);
 }
 
-$recordId = isset($_GET['record']) ? (int)$_GET['record'] : 0;
 
 // Records list for selection
 $records = get_pdo()->query(
@@ -73,7 +86,7 @@ require __DIR__ . '/../includes/header.php';
                     <input type="hidden" name="record_id" value="<?= $recordId ?>">
                     <div class="mb-2">
                         <label class="form-label">Visit date</label>
-                        <input type="date" class="form-control" name="visit_date" value="<?= date('Y-m-d') ?>">
+                        <input type="date" class="form-control" name="visit_date" min="<?= e($adoptedOn) ?>" max="<?= e($today) ?>" required value="<?= e($today) ?>">
                     </div>
                     <div class="mb-2">
                         <label class="form-label">Method</label>

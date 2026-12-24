@@ -42,15 +42,32 @@ Adjust them if your MySQL uses a password.
 
 ## Upgrading an existing database
 
-Back up the database and pause application writes.
-If the unique pending constraint from the previous release is already installed,
-only rerun `sql/02_views_indexes_triggers_procedures.sql` for withdrawal support.
-Otherwise follow the migration steps below. Do not rerun 01 or 03 on existing data.
-Run the SELECT in `sql/migrations/001_pending.sql` first. If it returns duplicate pending
-applications, review those rows and keep one pending application per person and pet.
-Run the migration once, then run `sql/02_views_indexes_triggers_procedures.sql` to
-refresh the routines and triggers before serving the updated PHP pages. Fresh installations
-already include the constraint in 01 and can skip the migration.
+Back up the database and pause application writes. **Do not rerun 01 or 03 on existing data.**
+Use `SHOW CREATE TABLE adoption_applications` to identify the installed constraints.
+
+1. If `uq_pending_application` is missing, check the SELECT in
+   `sql/migrations/001_pending.sql` for duplicates. Keep one pending request per
+   user and pet, then apply that migration once.
+2. If the old cascading `fk_app_pet` exists, apply `sql/migrations/002_pet_history.sql`
+   once. It switches the pet reference to RESTRICT and preserves existing records.
+3. Run `sql/02_views_indexes_triggers_procedures.sql` to refresh the view, age
+   function and follow-up validation before serving the updated PHP pages.
+
+Fresh installations already include both constraints in 01. Skip the migrations.
+
+## Managing pet records
+
+- New pets start as available. Editing a pet never sets its adoption status.
+- Archive hides a linked pet and closes any pending requests with an explanation.
+  Restore relists it without reopening old requests. Adopted pets stay on record.
+  Permanent deletion is limited to unlinked pets.
+- The directory, details and admin list calculate completed months from birth dates.
+  Only enter an age estimate when the date is unknown. Weight is optional, from
+  0.01 to 999.99 kg. Recorded visits must fall between adoption and today, inclusive.
+- Run `python tests/pet_management.py` with the same database settings as
+  `tests/workflow.py`, PHP CLI and Playwright for Python installed. Set
+  `PHP_BIN` and `BROWSER_CHANNEL` if needed (for example, `msedge`).
+  Tests use a temporary site copy and a separate, disposable database.
 
 ## Adoption decisions
 

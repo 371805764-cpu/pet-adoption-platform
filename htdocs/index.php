@@ -8,13 +8,13 @@ $status     = $_GET['status'] ?? 'available';
 $categories = get_pdo()->query('SELECT * FROM pet_categories ORDER BY category_id')->fetchAll();
 
 $sql = 'SELECT p.pet_id, p.nickname, p.gender, p.color, p.personality, p.status,
-               p.age_months, p.photo_url,
+               COALESCE(fn_age_months(p.birth_date), p.age_months) AS age_months, p.photo_url,
                b.breed_name, c.category_id, c.category_name, s.name AS shelter_name
         FROM pets p
         LEFT JOIN breeds b          ON b.breed_id = p.breed_id
         LEFT JOIN pet_categories c  ON c.category_id = b.category_id
         LEFT JOIN shelters s        ON s.shelter_id = p.shelter_id
-        WHERE 1=1';
+        WHERE p.status <> \'removed\'';
 $params = [];
 
 if ($status !== 'all') {

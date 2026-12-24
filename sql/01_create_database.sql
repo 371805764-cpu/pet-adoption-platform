@@ -146,8 +146,8 @@ CREATE TABLE adoption_applications (
     submitted_at    DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_app_user FOREIGN KEY (user_id)
         REFERENCES users (user_id) ON DELETE CASCADE ON UPDATE CASCADE,
-    CONSTRAINT fk_app_pet FOREIGN KEY (pet_id)
-        REFERENCES pets (pet_id) ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_app_pet_history FOREIGN KEY (pet_id)
+        REFERENCES pets (pet_id) ON DELETE RESTRICT ON UPDATE CASCADE,
     CONSTRAINT fk_app_reviewer FOREIGN KEY (reviewed_by)
         REFERENCES users (user_id) ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB;

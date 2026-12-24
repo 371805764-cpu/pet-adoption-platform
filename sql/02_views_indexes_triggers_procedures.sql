@@ -25,7 +25,7 @@ SELECT
     b.breed_name,
     s.name AS shelter_name,
     s.city AS shelter_city,
-    TIMESTAMPDIFF(MONTH, p.birth_date, CURDATE()) AS age_months_calc
+    COALESCE(TIMESTAMPDIFF(MONTH, p.birth_date, CURDATE()), p.age_months) AS age_months_calc
 FROM pets p
 LEFT JOIN breeds b          ON b.breed_id = p.breed_id
 LEFT JOIN pet_categories c  ON c.category_id = b.category_id
@@ -153,7 +153,8 @@ DROP FUNCTION IF EXISTS fn_age_months;
 DELIMITER //
 CREATE FUNCTION fn_age_months(p_birth_date DATE)
 RETURNS INT
-DETERMINISTIC
+NOT DETERMINISTIC
+NO SQL
 BEGIN
     RETURN TIMESTAMPDIFF(MONTH, p_birth_date, CURDATE());
 END//
@@ -363,6 +364,12 @@ CREATE PROCEDURE sp_add_follow_up(
     IN p_recorded_by   INT UNSIGNED
 )
 BEGIN
+    DECLARE v_adopted_on DATE;
+    SELECT adoption_date INTO v_adopted_on FROM adoption_records WHERE record_id = p_record_id;
+    IF v_adopted_on IS NULL OR p_visit_date IS NULL OR p_visit_date < v_adopted_on OR p_visit_date > CURDATE() THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Visit date must be between adoption and today.';
+    END IF;
+
     INSERT INTO follow_up_visits
         (record_id, visit_date, visit_method, pet_condition, remark, recorded_by)
     VALUES
