@@ -39,8 +39,21 @@ def run(browser, base):
     p.click('.filters button')
     assert p.locator('.listing').count() == 1
     p.click('.listing')
-    p.click('a[href*="login.php?pet="]')
-    p.click('a[href*="register.php?pet="]')
+    detail = p.url
+    assert p.get_attribute('#mainNav a[href*="login.php"]', 'href') == p.get_attribute('main a[href*="login.php"]', 'href')
+    direct = browser.new_page(viewport={'width': 390, 'height': 844})
+    direct.goto(detail)
+    direct.click('.navbar-toggler')
+    direct.click('#mainNav a[href*="login.php"]')
+    login(direct, 'linda_chen', '123456')
+    assert direct.url == detail
+    direct.click('.back-pets')
+    assert direct.input_value('[name=q]') == 'Buddy'
+    assert direct.input_value('[name=status]') == 'all'
+    assert 'Dogs' in direct.inner_text('.species [aria-current]')
+    direct.close()
+    print('PASS mobile header login returns to the selected pet and filters')
+    p.click('#mainNav a[href*="register.php"]')
     for key, value in dict(username='testadopter', email='applicant@example.com', full_name='Test Adopter',
                            password='Test1234', password_confirm='Test1234').items():
         p.fill('#' + key, value)

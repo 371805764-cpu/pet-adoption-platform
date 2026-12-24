@@ -47,7 +47,7 @@ def preview():
 
 
 def test(browser, base):
-    p = browser.new_page()
+    p = browser.new_context().new_page()
     p.set_default_timeout(5000)
     p.goto(base + 'login.php')
     p.fill('#username', 'admin')
@@ -96,7 +96,9 @@ def test(browser, base):
         assert visitor.locator('img.portrait').first.evaluate('img => img.naturalWidth') == min(width, 1600)
         p.goto(edit + '2')
         save()
-        assert db.sql('SELECT photo_url FROM pets WHERE pet_id=2') == path
+        retained = db.sql('SELECT photo_url FROM pets WHERE pet_id=2')
+        status = visitor.request.get(base + path).status
+        assert retained == path and status == 200, (kind, width, path, retained, status)
         p.goto(edit + '2')
         p.check('[name=remove_photo]')
         save()
@@ -125,6 +127,52 @@ def test(browser, base):
     assert db.sql('SELECT photo_url FROM pets WHERE pet_id=2') == current
     assert visitor.request.get(base + current).ok
     print('PASS replacement, cleanup and invalid photo rejection')
+    # A stale editor must not write an unchanged external URL over a new upload.
+    p.context.route('https://example.com/**', lambda route: route.abort())
+    stale = p.context.new_page()
+    stale.set_default_timeout(5000)
+    p.goto(edit + '2')
+    p.fill('#photo', 'https://example.com/old.png')
+    save()
+    stale.goto(edit + '2')
+    p.goto(edit + '2')
+    upload('png', 320)
+    save()
+    latest = db.sql('SELECT photo_url FROM pets WHERE pet_id=2')
+    assert latest.startswith('uploads/pets/')
+    stale.fill('[name=color]', 'Brown')
+    stale.click('text=Save changes')
+    assert 'Pet updated.' in stale.inner_text('body')
+    assert db.sql('SELECT color FROM pets WHERE pet_id=2') == 'Brown'
+    assert db.sql('SELECT photo_url FROM pets WHERE pet_id=2') == latest
+    assert visitor.request.get(base + latest).ok
+    visitor.goto(base + 'pet_detail.php?id=2')
+    assert visitor.locator('img.portrait').first.evaluate('img => img.naturalWidth') == 320
+    print('PASS stale metadata edit preserves new photo, file and public portrait')
+
+    for action in ['remove', 'link', 'upload']:
+        p.goto(edit + '2')
+        stale.goto(edit + '2')
+        if action == 'upload':
+            # Use the upload helper on the now-stale page.
+            upload('png', 220)
+        elif action == 'remove':
+            p.check('[name=remove_photo]')
+        else:
+            p.fill('#photo', 'https://example.com/stale.png')
+        stale.check('[name=remove_photo]')
+        stale.click('text=Save changes')
+        assert visitor.request.get(base + latest).status == 404
+        p.click('text=Save changes')
+        assert 'The photo changed' in p.inner_text('body')
+        assert p.input_value('#photo') == ''
+        assert db.sql('SELECT photo_url IS NULL FROM pets WHERE pet_id=2') == '1'
+        upload('png', 320)
+        save()
+        latest = db.sql('SELECT photo_url FROM pets WHERE pet_id=2')
+        assert visitor.request.get(base + latest).ok
+    stale.close()
+    print('PASS conflicting remove, link and upload require fresh confirmation')
     visitor.close()
     print('PASS search, status filters, photo preview, resize, public display, retention and reset')
 

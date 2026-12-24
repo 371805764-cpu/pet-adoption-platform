@@ -40,6 +40,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_pet'])) {
     $photo = trim($_POST['photo_url'] ?? '');
     $hasFile = ($_FILES['pet_photo']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE;
     $remove = isset($_POST['remove_photo']);
+    // The URL field is prefilled for external links and empty for local files.
+    // An unchanged field must never write an old photo back over a newer one.
+    $originalPhoto = $_POST['original_photo'] ?? null;
+    $originalLink = is_pet_upload($originalPhoto) ? '' : ($originalPhoto ?? '');
+    $changePhoto = $remove || $hasFile || $photo !== $originalLink;
     if ($fields['nickname'] === '' || $fields['shelter_id'] <= 0) {
         flash('Nickname and shelter are required.', 'danger');
     } elseif ($weight !== '' && (!preg_match('/^(?:\d+(?:\.\d{1,2})?|\.\d{1,2})$/D', $weight)
@@ -62,15 +67,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_pet'])) {
                 $saved = $current->fetch();
                 if (!$saved) throw new DomainException('This pet no longer exists.');
                 $oldPhoto = $saved['photo_url'];
+                if ($originalPhoto === null || ($changePhoto && ($oldPhoto ?? '') !== $originalPhoto)) {
+                    throw new DomainException('The photo changed while you were editing. Nothing was saved. Check the latest photo before trying again.');
+                }
             }
-            if ($remove) {
-                $fields['photo_url'] = null;
-            } elseif ($newFile !== null) {
-                $fields['photo_url'] = $newFile;
-            } elseif ($photo !== '') {
-                $fields['photo_url'] = $photo;
-            } elseif (!is_pet_upload($oldPhoto)) {
-                $fields['photo_url'] = null;
+            if ($changePhoto) {
+                $fields['photo_url'] = $remove ? null : ($newFile ?? ($photo !== '' ? $photo : null));
             }
             // Columns come exclusively from the fixed list above. New pets default to available.
             $columns = array_keys($fields);
@@ -185,11 +187,16 @@ require __DIR__ . '/../includes/header.php';
 <?php if ($action === 'edit'):
     $v = ($fields ?? []) + ($editing ?: []);
     $savedPhoto = $editing['photo_url'] ?? '';
-    $link = $photo ?? (is_pet_upload($savedPhoto) ? '' : $savedPhoto);
+    $link = is_pet_upload($savedPhoto) ? '' : $savedPhoto;
+    // Keep typed links on validation errors only if the photo is still current.
+    if (isset($photo) && !$remove && !$hasFile && ($originalPhoto ?? '') === $savedPhoto) {
+        $link = $photo;
+    }
 ?>
     <a class="pm-back" href="<?= e(app_url('admin/pets.php')) ?>">← Manage pets</a>
     <h1><?= $editing ? 'Edit ' . e($editing['nickname']) : 'Add a pet' ?></h1>
     <form method="post" enctype="multipart/form-data" class="pm-editor">
+        <input type="hidden" name="original_photo" value="<?= e($savedPhoto) ?>">
         <aside class="pm-panel pm-photo">
             <h2>Profile photo</h2>
             <?php portrait($v + ['pet_id'=>0, 'nickname'=>'New pet', 'category_name'=>'']); ?>

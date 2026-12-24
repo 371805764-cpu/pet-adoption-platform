@@ -5,7 +5,8 @@ $filters = pet_filters($_GET);
 
 $backUrl = 'index.php' . ($filters ? '?' . http_build_query($filters) : '') . '#pets';
 $petId = (int)($_GET['id'] ?? 0);
-$loginUrl = 'login.php?' . http_build_query(['pet'=>$petId] + $filters);
+$petQuery = '?' . http_build_query(['pet'=>$petId] + $filters);
+$loginUrl = 'login.php' . $petQuery;
 $stmt = get_pdo()->prepare(
     'SELECT p.*, COALESCE(fn_age_months(p.birth_date), p.age_months) AS current_age, b.breed_name, c.category_name, s.name AS shelter_name, s.city AS shelter_city
      FROM pets p
