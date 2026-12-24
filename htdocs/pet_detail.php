@@ -99,7 +99,7 @@ require __DIR__ . '/includes/portrait.php';
         <?php if (in_array('pending', array_column($myApps, 'status'), true)): ?>
             <div class="alert alert-info">
                 <strong>Application pending</strong> &middot; Your application is under review.
-                <a href="<?= e(app_url('my_applications.php')) ?>">View my applications</a>
+                <a href="<?= e(app_url('my_applications.php')) ?>">View or withdraw application</a>
             </div>
         <?php elseif ($pet['status'] === 'available'): ?>
             <hr>

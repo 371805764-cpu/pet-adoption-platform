@@ -46,6 +46,36 @@ def race(left, right, error):
     assert len(failures) == 1 and error in failures[0], failures
 
 
+def test_withdrawal():
+    sql("CALL sp_submit_application(2,8,'First','Test',@id)")
+    sql("CALL sp_submit_application(3,8,'Second','Test',@id)")
+    first, second = sql("SELECT application_id FROM adoption_applications WHERE pet_id=8 ORDER BY application_id").split()
+    sql("UPDATE pets SET status='pending' WHERE pet_id=8")
+    assert 'own pending' in run(f"CALL sp_withdraw_application({first},3)").stderr
+    race(f"CALL sp_withdraw_application({first},2)",
+         f"CALL sp_withdraw_application({first},2)", 'own pending')
+    assert sql("SELECT status FROM pets WHERE pet_id=8") == 'pending'
+    assert sql(f"SELECT status FROM adoption_applications WHERE application_id={second}") == 'pending'
+    assert sql(f"SELECT COUNT(*) FROM application_status_history WHERE application_id={first} AND new_status='withdrawn' AND changed_by=2") == '1'
+    assert 'no longer pending' in run(f"CALL sp_approve_application({first},1,'late')").stderr
+    sql(f"CALL sp_withdraw_application({second},3)")
+    assert sql("SELECT status FROM pets WHERE pet_id=8") == 'available'
+    assert 'own pending' in run("CALL sp_withdraw_application(1,2)").stderr
+    assert 'own pending' in run("CALL sp_withdraw_application(4,2)").stderr
+    print('PASS ownership, double withdrawal, history, reserved pet and closed decisions')
+
+    sql("CALL sp_submit_application(2,8,'Retry','Test',@id)")
+    app = sql("SELECT application_id FROM adoption_applications WHERE pet_id=8 AND status='pending'")
+    race(f"CALL sp_withdraw_application({app},2)",
+         f"CALL sp_approve_application({app},1,'OK')", 'pending')
+    state = sql(f"SELECT status FROM adoption_applications WHERE application_id={app}")
+    pet = sql("SELECT status FROM pets WHERE pet_id=8")
+    records = sql("SELECT COUNT(*) FROM adoption_records WHERE pet_id=8")
+    assert (state, pet, records) in [('approved','adopted','1'), ('withdrawn','available','0')]
+    assert sql(f"SELECT COUNT(*) FROM application_status_history WHERE application_id={app}") == '1'
+    print('PASS reapplication and withdrawal racing with approval')
+
+
 def test():
     submit = "CALL sp_submit_application(2,4,'Test','Test',@id)"
     race(submit, submit, 'already have a pending application')
@@ -112,6 +142,7 @@ if __name__ == '__main__':
     sql('CREATE DATABASE ' + DB + ' CHARACTER SET utf8mb4', connect=False)
     try:
         install()
+        test_withdrawal()
         test()
     finally:
         sql('DROP DATABASE ' + DB, connect=False)

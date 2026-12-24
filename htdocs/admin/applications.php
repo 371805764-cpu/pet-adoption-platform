@@ -56,7 +56,7 @@ require __DIR__ . '/../includes/header.php';
 <h2 class="mb-3">Review Adoption Applications</h2>
 
 <ul class="nav nav-pills mb-3">
-    <?php foreach (['pending' => 'Pending', 'approved' => 'Approved', 'rejected' => 'Rejected', 'all' => 'All'] as $k => $label): ?>
+    <?php foreach (['pending' => 'Pending', 'approved' => 'Approved', 'rejected' => 'Rejected', 'withdrawn' => 'Withdrawn', 'all' => 'All'] as $k => $label): ?>
         <li class="nav-item">
             <a class="nav-link <?= $filter === $k ? 'active' : '' ?>"
                style="<?= $filter === $k ? 'background:#e07a5f;' : '' ?>"

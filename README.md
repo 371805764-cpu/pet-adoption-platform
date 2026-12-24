@@ -2,7 +2,7 @@
 
 Database System final assignment: a web-based pet adoption platform built with **PHP + MySQL (MariaDB) + Bootstrap 5**.
 
-13 tables, 3 views, 4 triggers, 4 stored procedures, 3 stored functions and the 9 required SQL query categories are included.
+13 tables, 3 views, 4 triggers, 5 stored procedures, 3 stored functions and the 9 required SQL query categories are included.
 
 ## Repository layout
 
@@ -10,7 +10,7 @@ Database System final assignment: a web-based pet adoption platform built with *
 |---|---|
 | `htdocs/` | Web application (PHP 8, Bootstrap 5). Copy this folder to `xampp/htdocs/pet_adoption/`. |
 | `sql/01_create_database.sql` | Creates the `pet_adoption` database, 13 tables, constraints and indexes. |
-| `sql/02_views_indexes_triggers_procedures.sql` | 3 views, 4 triggers, 4 stored procedures, 3 functions. |
+| `sql/02_views_indexes_triggers_procedures.sql` | 3 views, 4 triggers, 5 stored procedures, 3 functions. |
 | `sql/03_sample_data.sql` | Sample data (4 shelters, 6 users, 16 pets, 6 applications, ...). |
 | `sql/04_nine_query_types.sql` | One query for each of the 9 required SQL categories. |
 | `models/` | PowerDesigner 16.5 models: `PetAdoption.cdm`, `PetAdoption.ldm`, `PetAdoption.pdm`. |
@@ -42,7 +42,10 @@ Adjust them if your MySQL uses a password.
 
 ## Upgrading an existing database
 
-Back up the database and pause application writes. Do not rerun 01 or 03 on existing data.
+Back up the database and pause application writes.
+If the unique pending constraint from the previous release is already installed,
+only rerun `sql/02_views_indexes_triggers_procedures.sql` for withdrawal support.
+Otherwise follow the migration steps below. Do not rerun 01 or 03 on existing data.
 Run the SELECT in `sql/migrations/001_pending.sql` first. If it returns duplicate pending
 applications, review those rows and keep one pending application per person and pet.
 Run the migration once, then run `sql/02_views_indexes_triggers_procedures.sql` to
@@ -53,7 +56,10 @@ already include the constraint in 01 and can skip the migration.
 
 - A user can have one pending application per pet. Rejected and withdrawn applications
   remain in the history and do not block a new request while the pet is available.
-- Submissions and reviews lock the same pet row first. An approval creates one adoption
+- In My Applications, applicants can withdraw their own pending requests. Withdrawal
+  preserves history, releases the pending slot and reopens a reserved pet only when
+  no other pending application remains. Admins can filter by Withdrawn.
+- Submissions, withdrawals and reviews lock the same pet row first. An approval creates one adoption
   record and rejects every other pending request for that pet with an explanation.
   A failed write rolls back the decision, history, pet status and adoption record together.
 - Run `python tests/workflow.py` against a local test server with the mysql CLI and a

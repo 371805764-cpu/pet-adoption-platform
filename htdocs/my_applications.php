@@ -3,6 +3,27 @@ require_once __DIR__ . '/includes/db.php';
 require_login();
 
 $u = current_user();
+$_SESSION['withdraw_token'] ??= bin2hex(random_bytes(32));
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['withdraw'])) {
+    $id = filter_input(INPUT_POST, 'withdraw', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    $token = $_POST['withdraw_token'] ?? '';
+    if (!$id || !is_string($token) || !hash_equals($_SESSION['withdraw_token'], $token)) {
+        flash('Please refresh the page and try again.', 'danger');
+        redirect('my_applications.php');
+    }
+    try {
+        $stmt = get_pdo()->prepare('CALL sp_withdraw_application(?, ?)');
+        $stmt->execute([$id, $u['user_id']]);
+        $stmt->closeCursor();
+        audit('withdraw_application', 'adoption_applications', $id, 'Withdrawn by applicant');
+        flash("Application #$id withdrawn. You can apply again if the pet is available.");
+    } catch (PDOException $ex) {
+        flash($ex->getCode() === '45000' ? $ex->errorInfo[2]
+            : 'Could not withdraw this application. Please try again.', 'danger');
+    }
+    redirect('my_applications.php');
+}
 
 // Allow the applicant to maintain their personal profile (1:1 user_profiles).
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_profile'])) {
@@ -33,11 +54,11 @@ $profile = $profile->fetch() ?: [];
 
 $stmt = get_pdo()->prepare(
     'SELECT a.application_id, a.status, a.motivation, a.submitted_at, a.reviewed_at, a.review_comment,
-            p.pet_id, p.nickname
+            p.pet_id, p.nickname, p.status AS pet_status
      FROM adoption_applications a
      JOIN pets p ON p.pet_id = a.pet_id
      WHERE a.user_id = ?
-     ORDER BY a.submitted_at DESC'
+     ORDER BY a.submitted_at DESC, a.application_id DESC'
 );
 $stmt->execute([$u['user_id']]);
 $apps = $stmt->fetchAll();
@@ -54,7 +75,7 @@ require __DIR__ . '/includes/header.php';
     <table class="table bg-white align-middle">
         <thead>
             <tr>
-                <th>#</th><th>Pet</th><th>Motivation</th><th>Submitted</th><th>Status</th><th>Review comment</th>
+                <th>#</th><th>Pet</th><th>Motivation</th><th>Submitted</th><th>Status</th><th>Review comment</th><th>Action</th>
             </tr>
         </thead>
         <tbody>
@@ -66,6 +87,21 @@ require __DIR__ . '/includes/header.php';
                 <td class="small"><?= e($a['submitted_at']) ?></td>
                 <td><span class="badge-soft bg-<?= e($a['status']) ?>"><?= e(ucfirst($a['status'])) ?></span></td>
                 <td class="small"><?= e($a['review_comment'] ?? '—') ?></td>
+                <td>
+                    <?php if ($a['status'] === 'pending'): ?>
+                        <form method="post" data-pet="<?= e($a['nickname']) ?>"
+                              onsubmit="return confirm('Withdraw your application for ' + this.dataset.pet + '? This will end the review.');">
+                            <input type="hidden" name="withdraw_token" value="<?= e($_SESSION['withdraw_token']) ?>">
+                            <button class="btn btn-sm btn-outline-danger rounded-pill px-3"
+                                    name="withdraw" value="<?= (int)$a['application_id'] ?>"
+                                    aria-label="Withdraw application for <?= e($a['nickname']) ?>">Withdraw</button>
+                        </form>
+                    <?php elseif ($a['status'] === 'withdrawn' && $a['pet_status'] === 'available'): ?>
+                        <a class="text-nowrap" href="<?= e(app_url('pet_detail.php?id=' . $a['pet_id'])) ?>">View pet</a>
+                    <?php else: ?>
+                        —
+                    <?php endif; ?>
+                </td>
             </tr>
         <?php endforeach; ?>
         </tbody>

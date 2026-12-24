@@ -308,7 +308,50 @@ BEGIN
 END//
 DELIMITER ;
 
--- 5.3 Add a follow-up visit for an adoption record
+-- 5.3 Use the same lock order as reviews, then check ownership and state atomically.
+DROP PROCEDURE IF EXISTS sp_withdraw_application;
+DELIMITER //
+CREATE PROCEDURE sp_withdraw_application(
+    IN p_application_id INT UNSIGNED,
+    IN p_user_id INT UNSIGNED
+)
+BEGIN
+    DECLARE v_pet_id, v_other INT UNSIGNED;
+    DECLARE v_pet_status VARCHAR(20);
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+    SELECT pet_id INTO v_pet_id FROM adoption_applications
+        WHERE application_id=p_application_id AND user_id=p_user_id;
+    SELECT status INTO v_pet_status FROM pets WHERE pet_id=v_pet_id FOR UPDATE;
+
+    UPDATE adoption_applications SET status='withdrawn'
+        WHERE application_id=p_application_id AND user_id=p_user_id
+          AND pet_id=v_pet_id AND status='pending';
+    IF ROW_COUNT() <> 1 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Only your own pending applications can be withdrawn.';
+    END IF;
+
+    INSERT INTO application_status_history
+        (application_id, old_status, new_status, changed_by, change_note)
+        VALUES (p_application_id, 'pending', 'withdrawn', p_user_id, 'Withdrawn by applicant');
+
+    IF v_pet_status = 'pending' THEN
+        SELECT application_id INTO v_other FROM adoption_applications
+            WHERE pet_id=v_pet_id AND status='pending' LIMIT 1 FOR UPDATE;
+        IF v_other IS NULL THEN
+            UPDATE pets SET status='available' WHERE pet_id=v_pet_id;
+        END IF;
+    END IF;
+    COMMIT;
+END//
+DELIMITER ;
+
+-- 5.4 Add a follow-up visit for an adoption record
 DROP PROCEDURE IF EXISTS sp_add_follow_up;
 DELIMITER //
 CREATE PROCEDURE sp_add_follow_up(
