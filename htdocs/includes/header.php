@@ -18,7 +18,7 @@ $u = current_user();
         <link href="<?= e(app_url('assets/css/dashboard.css')) ?>" rel="stylesheet">
     <?php endif; ?>
 </head>
-<body>
+<body<?= !empty($isHome) ? ' class="home"' : '' ?>>
 <nav class="navbar navbar-expand-lg">
     <div class="container">
         <a class="navbar-brand d-flex align-items-center" href="<?= e(app_url('index.php')) ?>">

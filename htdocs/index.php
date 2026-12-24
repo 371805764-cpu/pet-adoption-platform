@@ -45,6 +45,7 @@ $stats = get_pdo()->query(
         (SELECT COUNT(*) FROM shelters)                       AS shelters"
 )->fetch();
 
+$isHome = true;
 $pageTitle = 'Find Your New Best Friend';
 require __DIR__ . '/includes/header.php';
 require __DIR__ . '/includes/portrait.php';
