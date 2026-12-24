@@ -186,6 +186,29 @@ def test(browser, base):
     assert p.request.get(photo).status == 404
     print('PASS date-based age, zero estimate, create and delete unlinked pet')
 
+    p.goto(base + 'admin/records.php')
+    p.click('[data-filter=new]')
+    p.fill('.care-tools input', 'Coco')
+    assert p.is_visible('.care-empty')
+    p.click('.care-empty button')
+    p.fill('.care-tools input', 'Lucky')
+    assert p.locator('.care-entry:visible').count() == 1
+    p.click('.care-entry:visible .btn')
+    assert 'Lucky' in p.inner_text('h1') and p.is_visible('.care-history .care-empty')
+    p.select_option('[name=visit_method]', 'video')
+    p.fill('[name=remark]', 'Settling in well')
+    p.click('text=Save visit')
+    assert 'Settling in well' in p.inner_text('.care-history li:first-child')
+    p.click('.care-back')
+    p.click('[data-filter=seen]')
+    lucky = p.locator('.care-entry').filter(has_text='Lucky')
+    assert lucky.is_visible() and '1 visit' in lucky.inner_text()
+    lucky.locator('.btn').click()
+    with p.expect_navigation():
+        p.select_option('#record', '1')
+    assert 'Coco' in p.inner_text('h1')
+    print('PASS adoption filters, first visit, timeline, updated counts and record switching')
+
     p.goto(base + 'admin/followups.php?record=1')
     p.fill('[name=visit_date]', '2024-05-01')
     assert not p.locator('[name=visit_date]').evaluate('field=>field.checkValidity()')
