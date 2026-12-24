@@ -64,8 +64,11 @@ def test_withdrawal():
     assert 'own pending' in run("CALL sp_withdraw_application(4,2)").stderr
     print('PASS ownership, double withdrawal, history, reserved pet and closed decisions')
 
-    sql("CALL sp_submit_application(2,8,'Retry','Test',@id)")
-    app = sql("SELECT application_id FROM adoption_applications WHERE pet_id=8 AND status='pending'")
+    # Read the OUT parameter on the same connection that submitted the retry.
+    app = sql("CALL sp_submit_application(2,8,'Retry','Test',@id); SELECT @id;")
+    assert app.isdecimal() and int(app) > 0, ('Missing retry application ID', app)
+    pending = sql("SELECT application_id FROM adoption_applications WHERE pet_id=8 AND status='pending'")
+    assert pending == app, ('Expected only the new pending application', app, pending)
     race(f"CALL sp_withdraw_application({app},2)",
          f"CALL sp_approve_application({app},1,'OK')", 'pending')
     state = sql(f"SELECT status FROM adoption_applications WHERE application_id={app}")
