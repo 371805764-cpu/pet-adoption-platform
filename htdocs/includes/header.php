@@ -26,6 +26,10 @@ $u = current_user();
     <?php if (!empty($adoptionPage)): ?>
         <link href="<?= e(app_url('assets/css/adoption.css')) ?>" rel="stylesheet">
     <?php endif; ?>
+    <?php if (!empty($petManager)): ?>
+        <link href="<?= e(app_url('assets/css/pet-manager.css')) ?>" rel="stylesheet">
+        <script defer src="<?= e(app_url('assets/js/pet-manager.js')) ?>"></script>
+    <?php endif; ?>
 </head>
 <body<?= !empty($isHome) ? ' class="home"' : '' ?>>
 <nav class="navbar navbar-expand-lg">

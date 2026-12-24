@@ -57,6 +57,14 @@ Fresh installations already include both constraints in 01. Skip the migrations.
 
 ## Managing pet records
 
+- In Admin → Manage Pets, choose Add pet or Edit. Select or drop a JPG, PNG
+  or WebP file up to 10 MB, preview it and save. The browser scales large images
+  to a maximum long edge of 1600 px. HTTPS links and default illustrations also work.
+- Enable PHP Fileinfo and file uploads. Allow PHP to create and write to
+  `htdocs/uploads/pets/`. Set `upload_max_filesize` to at least 10M and
+  `post_max_size` higher (e.g. 12M). The server accepts images up to 40 megapixels.
+  The existing `pets.photo_url` stores the relative path. Uploaded photos are
+  public and ignored by Git. Back up and transfer this directory with the database.
 - New pets start as available. Editing a pet never sets its adoption status.
 - Archive hides a linked pet and closes any pending requests with an explanation.
   Restore relists it without reopening old requests. Adopted pets stay on record.

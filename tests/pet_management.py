@@ -1,4 +1,5 @@
 """Browser regression checks. Uses a temporary copy of htdocs and a disposable database."""
+import base64
 import os
 import re
 import shutil
@@ -17,7 +18,7 @@ import workflow as db
 def preview():
     with tempfile.TemporaryDirectory() as tmp:
         site = Path(tmp) / 'htdocs'
-        shutil.copytree(db.SQL.parent / 'htdocs', site)
+        shutil.copytree(db.SQL.parent / 'htdocs', site, ignore=shutil.ignore_patterns('uploads'))
         config = site / 'includes/db.php'
         text = config.read_text(encoding='utf8')
         port = int(os.getenv('PAWHOME_DB_PORT', '3306'))
@@ -62,6 +63,70 @@ def test(browser, base):
     def save():
         p.click('text=Save changes')
         assert 'Pet updated.' in p.locator('body').inner_text()
+
+    p.goto(pets)
+    p.fill('#pm-search', 'shiba')
+    assert row('Mochi').is_visible() and not row('Coco').is_visible()
+    p.click('[data-status=adopted]')
+    assert p.is_visible('#pm-empty')
+    p.click('#pm-empty button')
+    assert row('Mochi').is_visible()
+
+    def upload(kind, width):
+        data = p.evaluate("""([kind, width]) => {
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = width / 2;
+            canvas.getContext('2d').fillRect(0, 0, width, width / 2);
+            return canvas.toDataURL('image/' + kind).split(',')[1];
+        }""", [kind, width])
+        p.set_input_files('#pet-photo', {'name': 'pet.' + kind, 'mimeType': 'image/' + kind,
+                                         'buffer': base64.b64decode(data)})
+        p.wait_for_selector('#photo-note:has-text("Ready to save")')
+        p.wait_for_function("() => document.querySelector('.pm-photo img').naturalWidth === " + str(min(1600, width)))
+
+    visitor = browser.new_page()
+    for kind, width in [('jpeg', 2000), ('png', 360), ('webp', 480)]:
+        p.goto(edit + '2')
+        upload(kind, width)
+        save()
+        path = db.sql('SELECT photo_url FROM pets WHERE pet_id=2')
+        assert path.startswith('uploads/pets/') and visitor.request.get(base + path).ok
+        visitor.goto(base + 'pet_detail.php?id=2')
+        assert visitor.locator('img.portrait').first.evaluate('img => img.naturalWidth') == min(width, 1600)
+        p.goto(edit + '2')
+        save()
+        assert db.sql('SELECT photo_url FROM pets WHERE pet_id=2') == path
+        p.goto(edit + '2')
+        p.check('[name=remove_photo]')
+        save()
+        assert visitor.request.get(base + path).status == 404
+        assert row('Mochi').locator('img').get_attribute('src').endswith('/2.svg')
+    p.goto(edit + '2')
+    upload('png', 200)
+    save()
+    previous = db.sql('SELECT photo_url FROM pets WHERE pet_id=2')
+    p.goto(edit + '2')
+    upload('jpeg', 300)
+    save()
+    assert visitor.request.get(base + previous).status == 404
+    current = db.sql('SELECT photo_url FROM pets WHERE pet_id=2')
+    assert visitor.request.get(base + current).ok
+    p.goto(edit + '2')
+    invalid = {'name': 'broken.png', 'mimeType': 'image/png', 'buffer': b'broken'}
+    p.set_input_files('#pet-photo', invalid)
+    p.wait_for_selector('#photo-note.text-danger')
+    assert p.locator('#pet-photo').evaluate('input => !input.files.length')
+    # Submit the same invalid file without the browser preview.
+    p.eval_on_selector('#pet-photo', 'input => input.onchange = null')
+    p.set_input_files('#pet-photo', invalid)
+    p.click('text=Save changes')
+    assert 'Choose a valid JPG' in p.locator('body').inner_text()
+    assert db.sql('SELECT photo_url FROM pets WHERE pet_id=2') == current
+    assert visitor.request.get(base + current).ok
+    print('PASS replacement, cleanup and invalid photo rejection')
+    visitor.close()
+    print('PASS search, status filters, photo preview, resize, public display, retention and reset')
 
     p.goto(edit + '3')
     assert not p.locator('[name=status]').count()
@@ -111,10 +176,14 @@ def test(browser, base):
     p.goto(pets + '?action=edit')
     p.fill('[name=nickname]', 'Newborn')
     p.fill('[name=age_months]', '0')
+    upload('png', 200)
     p.click('text=Create pet')
+    photo = row('Newborn').locator('img').evaluate('img=>img.src')
+    assert p.request.get(photo).ok
     assert '0 mo' in row('Newborn').inner_text()
     row('Newborn').locator('[value=delete]').click()
     assert not row('Newborn').count()
+    assert p.request.get(photo).status == 404
     print('PASS date-based age, zero estimate, create and delete unlinked pet')
 
     p.goto(base + 'admin/followups.php?record=1')
