@@ -28,21 +28,46 @@ h1,h2,h3,.navbar-brand { font-weight:750; letter-spacing:-.035em }
 .form-control,.form-select { border-radius:10px; padding-block:10px }
 .form-control:focus,.form-select:focus,.btn-brand:focus-visible { border-color:var(--leaf); box-shadow:0 0 0 3px #20705232 }
 .welcome {
-    background:#ffefcd url('../art/meadow.svg') no-repeat right bottom / auto 100%;
-    border-radius:30px; padding:38px 5%; overflow:hidden;
+    background: #fff0ce url('../art/garden.svg') no-repeat right bottom / 59% auto;
+    padding: 36px 5%; border-radius: 32px; overflow: hidden;
 }
-.welcome h1 { font: bold clamp(50px,5.1vw,76px)/.98 Georgia,serif; letter-spacing:-.052em }
-.welcome em { color:#be4a25 }
-.welcome p { margin:18px 0 22px; max-width:47%; font-size:17px }
+.welcome h1 { font: bold clamp(48px,4.8vw,72px)/1.02 Georgia,serif; letter-spacing:-.045em }
+.welcome em { color:#bd512b; position:relative }
+.welcome em::after {
+    content:""; position:absolute; left:0; right:2%; height:13px; bottom:-9px;
+    border-top:4px solid #efad4e; border-radius:50%; transform:rotate(-1deg)
+}
+.welcome p { margin:24px 0 21px; max-width:48%; font-size:17px; color:#365649 }
 .welcome span { margin-left:14px; font-size:19px }
-#pets { padding-top:34px; scroll-margin-top:6px }
-#pets h2 small { background:#e4eee3; font-size:15px; padding:5px 11px; border-radius:22px; vertical-align:middle; letter-spacing:0 }
-.filters { display:grid; grid-template-columns:2fr 1fr 1fr auto; gap:12px; margin-bottom:24px }
+#pets { padding-top:32px; scroll-margin-top:6px }
+.browse-top,.species { display:flex; align-items:center; gap:12px; flex-wrap:wrap }
+.browse-top { justify-content:space-between; margin-bottom:18px }
+.browse-top h2 { margin:0; font: bold 34px Georgia,serif; letter-spacing:-.04em }
+.browse-top small { background:#e4eee3; font:600 15px var(--bs-body-font-family); padding:5px 11px; border-radius:22px; vertical-align:middle; letter-spacing:0 }
+.filters {
+    display:grid; grid-template-columns:minmax(280px,1fr) 152px auto; width:54%;
+    align-items:center; padding:5px; background:white; border:1px solid #dedfd4;
+    box-shadow:0 3px 10px #35432f08; border-radius:30px;
+}
 .keyword { position:relative }
-.keyword svg { position:absolute; left:16px; top:13px }
-.keyword input { padding-left:48px }
-.filters :is(input,select,button) { border-radius:14px; height:48px }
-.filters button { padding-inline:36px }
+.keyword svg { position:absolute; left:12px; top:11px }
+.keyword input { padding-left:42px }
+.filters :is(input,select,button) { border:none; font-size:15px; height:42px; border-radius:24px }
+.filters select { cursor:pointer; border-left:1px solid var(--line); border-radius:0 }
+.filters button { margin-left:4px; padding:0 25px }
+.species { margin-bottom:22px; gap:10px }
+.species a {
+    display:inline-flex; gap:8px; align-items:center; justify-content:center; height:44px;
+    padding:0 19px 0 13px; background:white; border:1px solid #e5e4d9; border-radius:24px;
+    color:var(--ink); font-size:15px; font-weight:600; text-decoration:none
+}
+.species img { width:30px; height:28px; object-fit:contain }
+.species a:first-child img { width:21px; margin:0 3px }
+.species a:hover { background:#fff2d9; border-color:#edb365 }
+.species [aria-current] { background:var(--leaf); color:white; border-color:var(--leaf) }
+.species [aria-current]:hover { background:#104b3e }
+.species a:first-child[aria-current] img { filter:brightness(0) invert(1) }
+.species .clear { border:none; background:transparent; text-decoration:underline; margin-left:auto; padding:0 5px }
 .listing,.card,.login-card {
     background:white; border:1px solid var(--line); border-radius:20px;
     box-shadow:0 5px 14px #253d3310; overflow:hidden;
@@ -55,11 +80,15 @@ h1,h2,h3,.navbar-brand { font-weight:750; letter-spacing:-.035em }
 .listing .badge-soft:before { content:""; display:inline-block; width:7px; height:7px; border-radius:50%; background:currentColor; margin-right:6px }
 .bio { padding:18px 20px; color:#53685f; font-size:15px }
 .bio h3 { font-size:24px; color:var(--ink); margin-bottom:3px; overflow-wrap:anywhere }
-.bio h3 span { float:right; font-weight:400; font-size:20px }
+.bio h3 span {
+    float:right; display:grid; place-items:center; width:34px; height:34px; font-size:19px;
+    background:#edf4eb; border-radius:50%; font-weight:500;
+}
+.listing:hover .bio h3 span { color:white; background:var(--leaf) }
 .traits { display:flex; flex-wrap:wrap; gap:6px; margin:13px 0 }
 .traits span { font-size:12px; background:#f5f5ee; padding:4px 9px; border-radius:9px }
 .bio p { min-height:3em; margin-bottom:12px; overflow-wrap:anywhere }
-.bio small { display:block; border-top:1px solid var(--line); padding-top:12px }
+.bio small { display:flex; gap:6px; align-items:center; border-top:1px solid var(--line); padding-top:12px }
 .totals { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-top:40px; border-radius:24px; background:#e6efe3; padding:24px; text-align:center }
 .totals strong { display:block; font-size:28px }
 .login-card { max-width:465px; margin:2rem auto; padding:32px }
@@ -68,19 +97,28 @@ h1,h2,h3,.navbar-brand { font-weight:750; letter-spacing:-.035em }
 .card-header { padding:18px; gap:12px; flex-wrap:wrap }
 .site-footer { background:var(--ink); color:white; margin-top:48px; padding:28px }
 @media(max-width:1199px) {
-    .welcome { background-size:53% auto }
+    .welcome { padding:28px 4%; background-size:57% auto }
+    .filters { width:60% }
 }
 @media(max-width:991px) {
     .navbar-nav { gap:0; margin-top:10px }
-    .filters { grid-template-columns:1fr 1fr }
+    .filters { width:100% }
+    .species { gap:6px }
+    .species a { padding:0 12px; font-size:14px; gap:5px }
     .welcome p { font-size:15px }
 }
 @media(max-width:767px) {
-    .welcome { background-size:100% auto; padding:26px 20px 50%; text-align:center }
-    .welcome p { max-width:100%; margin:14px auto }
+    .welcome { background-size:110% auto; padding:26px 16px 51%; text-align:center }
+    .welcome p { max-width:100%; margin:20px auto 13px }
     .welcome h1 { font-size:clamp(38px,11vw,54px) }
-    .filters { gap:8px }
-    .filters :is(.keyword,button) { grid-column:1/-1 }
+    .filters { grid-template-columns:1fr auto; gap:6px; padding:6px; border-radius:20px }
+    .filters .keyword { grid-column:1/-1; border-bottom:1px solid var(--line) }
+    .filters select { border:0; border-radius:12px }
+    .species { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)) }
+    .species a { padding:0 3px; font-size:13px; height:40px }
+    .species img { width:24px }
+    .species .clear { grid-column:1/-1; justify-self:center; margin:0 }
+    .browse-top h2 { font-size:29px }
     .filters :is(input,select) { font-size:14px }
     .totals { grid-template-columns:1fr 1fr }
     .bio p { min-height:0 }
