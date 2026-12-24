@@ -14,6 +14,9 @@ $u = current_user();
     <link rel="icon" href="<?= e(app_url('assets/art/paw.svg')) ?>">
     <link rel="stylesheet" href="<?= e(app_url('assets/vendor/bootstrap.min.css')) ?>">
     <link href="<?= e(app_url('assets/css/style.css')) ?>" rel="stylesheet">
+    <?php if (!empty($isDashboard)): ?>
+        <link href="<?= e(app_url('assets/css/dashboard.css')) ?>" rel="stylesheet">
+    <?php endif; ?>
 </head>
 <body>
 <nav class="navbar navbar-expand-lg">
@@ -34,6 +37,8 @@ $u = current_user();
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">Admin</a>
                         <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="<?= e(app_url('admin/dashboard.php')) ?>">Dashboard</a></li>
+                            <li><hr class="dropdown-divider"></li>
                             <li><a class="dropdown-item" href="<?= e(app_url('admin/pets.php')) ?>">Manage Pets</a></li>
                             <li><a class="dropdown-item" href="<?= e(app_url('admin/applications.php')) ?>">Review Applications</a></li>
                             <li><a class="dropdown-item" href="<?= e(app_url('admin/records.php')) ?>">Adoption Records</a></li>

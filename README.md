@@ -66,6 +66,17 @@ already include the constraint in 01 and can skip the migration.
   root account able to create and drop temporary databases. Set `MYSQL_BIN` for the client
   path and `PAWHOME_DB_PORT` for a non-default test port. Tests use a separate random database.
 
+## Admin dashboard
+
+Sign in as an administrator and open **Admin → Dashboard**. The shelter selector
+filters the current counts, pet mix, monthly activity and the five oldest pending
+requests. The comparison always shows every shelter. Select a row to focus on it.
+The chart defaults to the busiest recorded year for the selected scope. Change the
+year to compare monthly intakes, applications submitted and completed adoptions.
+The chart uses intake, submission and adoption dates respectively. Year selection
+only affects the chart. Hover or focus a month for its counts. No new tables or
+external chart services are required.
+
 ## Demo accounts
 
 | Role | Username | Password |

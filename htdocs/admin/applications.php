@@ -70,7 +70,7 @@ require __DIR__ . '/../includes/header.php';
 <?php endif; ?>
 
 <?php foreach ($apps as $a): ?>
-    <div class="card mb-3 border-0 shadow-sm">
+    <div id="application-<?= (int)$a['application_id'] ?>" class="card mb-3 border-0 shadow-sm">
         <div class="card-body">
             <div class="d-flex justify-content-between">
                 <h5 class="card-title mb-1">
