@@ -9,23 +9,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['review'])) {
     $comment = trim($_POST['comment'] ?? '');
 
     try {
+        $stmt = get_pdo()->prepare('CALL sp_review_application(?, ?, ?, ?)');
+        $stmt->execute([$appId, $_SESSION['user_id'], $action, $comment]);
+        $stmt->closeCursor();
         if ($action === 'approve') {
-            $stmt = get_pdo()->prepare('CALL sp_approve_application(?, ?, ?)');
-            $stmt->execute([$appId, $_SESSION['user_id'], $comment]);
             audit('approve_application', 'adoption_applications', $appId, 'Approved application #' . $appId);
-            flash("Application #$appId approved. The pet is now marked as adopted.");
+            flash("Application #$appId approved. The pet is adopted and any other pending applications have been closed.");
         } else {
-            $stmt = get_pdo()->prepare(
-                "UPDATE adoption_applications
-                    SET status='rejected', reviewed_by=?, review_comment=?, reviewed_at=NOW()
-                  WHERE application_id=?"
-            );
-            $stmt->execute([$_SESSION['user_id'], $comment, $appId]);
             audit('reject_application', 'adoption_applications', $appId, 'Rejected application #' . $appId);
             flash("Application #$appId rejected.");
         }
     } catch (PDOException $ex) {
-        flash('Action failed: ' . $ex->getMessage(), 'danger');
+        flash($ex->getCode() === '45000' ? $ex->errorInfo[2]
+            : 'Review could not be saved. Refresh the list and try again.', 'danger');
     }
     redirect('admin/applications.php');
 }
@@ -34,7 +30,10 @@ $filter = $_GET['status'] ?? 'pending';
 $sql = 'SELECT a.application_id, a.status, a.motivation, a.submitted_at, a.review_comment,
                a.living_area,
                u.username, u.full_name, u.status AS user_status,
-               p.pet_id, p.nickname,
+               p.pet_id, p.nickname, p.status AS pet_status,
+               (SELECT COUNT(*) FROM adoption_applications other_app
+                WHERE other_app.pet_id=a.pet_id AND other_app.status=\'pending\'
+                  AND other_app.application_id<>a.application_id) AS other_pending,
                pr.gender, pr.birth_date, pr.province, pr.city, pr.district, pr.phone,
                pr.occupation, pr.housing_type, pr.has_other_pets
         FROM adoption_applications a
@@ -101,23 +100,29 @@ require __DIR__ . '/../includes/header.php';
             </div>
             <p class="mb-2"><strong>Motivation:</strong> <?= e($a['motivation']) ?></p>
 
-            <?php if ($a['status'] === 'pending' && $a['user_status'] === 'active'): ?>
+            <?php if ($a['status'] === 'pending'):
+                $canApprove = $a['user_status'] === 'active' && in_array($a['pet_status'], ['available','pending'], true);
+            ?>
+                <?php if (!$canApprove): ?>
+                    <p class="text-danger">Approval unavailable. Check the applicant and pet status (<?= e($a['pet_status']) ?>).</p>
+                <?php elseif ($a['other_pending']): ?>
+                    <p class="alert alert-warning">Approving this request will close <?= (int)$a['other_pending'] ?> other pending <?= (int)$a['other_pending'] === 1 ? 'application' : 'applications' ?> for this pet.</p>
+                <?php endif; ?>
                 <form method="post" class="row g-2 align-items-end">
                     <input type="hidden" name="review" value="1">
                     <input type="hidden" name="application_id" value="<?= (int)$a['application_id'] ?>">
                     <div class="col-md-7">
                         <label class="form-label small mb-1">Review comment</label>
-                        <input class="form-control" name="comment" placeholder="Optional note to the applicant">
+                        <input class="form-control" name="comment" maxlength="500" placeholder="Optional note to the applicant">
                     </div>
                     <div class="col-md-5">
-                        <button class="btn btn-brand" name="decision" value="approve" onclick="return confirm('Approve and mark pet as adopted?');">Approve</button>
+                        <button class="btn btn-brand" name="decision" value="approve" <?= $canApprove ? '' : 'disabled' ?>
+                                onclick="return confirm('Approve this adoption and close all other pending applications for this pet?');">Approve</button>
                         <button class="btn btn-outline-danger" name="decision" value="reject" onclick="return confirm('Reject this application?');">Reject</button>
                     </div>
                 </form>
-            <?php elseif ($a['status'] !== 'pending'): ?>
-                <p class="small text-muted mb-0"><strong>Review comment:</strong> <?= e($a['review_comment'] ?? '—') ?></p>
             <?php else: ?>
-                <div class="alert alert-warning py-1 px-2 small mb-0">Applicant account is <?= e($a['user_status']) ?> — cannot be approved.</div>
+                <p class="small text-muted mb-0"><strong>Review comment:</strong> <?= e($a['review_comment'] ?? '—') ?></p>
             <?php endif; ?>
         </div>
     </div>

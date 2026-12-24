@@ -46,7 +46,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['apply'])) {
             flash('Your application has been submitted. We will review it shortly.');
             redirect('my_applications.php');
         } catch (PDOException $ex) {
-            $applyError = $ex->getMessage();
+            $applyError = $ex->getCode() === '45000'
+                ? $ex->errorInfo[2]
+                : 'Could not submit your application. Please refresh and try again.';
         }
     }
 }
@@ -94,7 +96,12 @@ require __DIR__ . '/includes/portrait.php';
 
         <p><?= nl2br(e($pet['description'] ?? '')) ?></p>
 
-        <?php if ($pet['status'] === 'available'): ?>
+        <?php if (in_array('pending', array_column($myApps, 'status'), true)): ?>
+            <div class="alert alert-info">
+                <strong>Application pending</strong> &middot; Your application is under review.
+                <a href="<?= e(app_url('my_applications.php')) ?>">View my applications</a>
+            </div>
+        <?php elseif ($pet['status'] === 'available'): ?>
             <hr>
             <h4>Adopt <?= e($pet['nickname']) ?></h4>
 

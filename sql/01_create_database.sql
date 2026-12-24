@@ -266,3 +266,16 @@ CREATE TABLE audit_logs (
 
 CREATE INDEX idx_log_created ON audit_logs (created_at);
 CREATE INDEX idx_log_user    ON audit_logs (user_id, created_at);
+
+-- 2. INDEXES (on non-PK / non-FK columns where useful)
+-- ---------------------------------------------------------------------
+CREATE INDEX idx_users_created      ON users (created_at);
+CREATE INDEX idx_pets_intake        ON pets (intake_date);
+CREATE INDEX idx_pets_nickname      ON pets (nickname);
+CREATE INDEX idx_visits_date        ON follow_up_visits (visit_date);
+
+-- Only pending rows occupy a unique slot. NULL permits unlimited closed history.
+ALTER TABLE adoption_applications
+    ADD COLUMN pending_slot TINYINT GENERATED ALWAYS AS
+        (CASE WHEN status = 'pending' THEN 1 ELSE NULL END) VIRTUAL,
+    ADD CONSTRAINT uq_pending_application UNIQUE (user_id, pet_id, pending_slot);
