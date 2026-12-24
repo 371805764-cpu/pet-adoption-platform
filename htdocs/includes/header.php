@@ -33,6 +33,10 @@ $u = current_user();
     <?php if (!empty($reviewPage)): ?>
         <link href="<?= e(app_url('assets/css/reviews.css')) ?>" rel="stylesheet">
     <?php endif; ?>
+    <?php if (!empty($userManager)): ?>
+        <link href="<?= e(app_url('assets/css/users.css')) ?>" rel="stylesheet">
+        <script defer src="<?= e(app_url('assets/js/users.js')) ?>"></script>
+    <?php endif; ?>
 </head>
 <body<?= !empty($isHome) ? ' class="home"' : '' ?>>
 <nav class="navbar navbar-expand-lg">
