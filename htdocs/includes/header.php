@@ -17,6 +17,9 @@ $u = current_user();
     <?php if (!empty($isDashboard)): ?>
         <link href="<?= e(app_url('assets/css/dashboard.css')) ?>" rel="stylesheet">
     <?php endif; ?>
+    <?php if (!empty($isSqlPage)): ?>
+        <link href="<?= e(app_url('assets/css/queries.css')) ?>" rel="stylesheet">
+    <?php endif; ?>
 </head>
 <body<?= !empty($isHome) ? ' class="home"' : '' ?>>
 <nav class="navbar navbar-expand-lg">
@@ -44,10 +47,11 @@ $u = current_user();
                             <li><a class="dropdown-item" href="<?= e(app_url('admin/records.php')) ?>">Adoption Records</a></li>
                             <li><a class="dropdown-item" href="<?= e(app_url('admin/followups.php')) ?>">Follow-up Visits</a></li>
                             <li><a class="dropdown-item" href="<?= e(app_url('admin/users.php')) ?>">Manage Users</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="<?= e(app_url('sql_queries.php')) ?>">SQL Queries</a></li>
                         </ul>
                     </li>
                 <?php endif; ?>
-                <li class="nav-item"><a class="nav-link" href="<?= e(app_url('sql_queries.php')) ?>">SQL Queries</a></li>
             </ul>
             <ul class="navbar-nav">
                 <?php if ($u): ?>

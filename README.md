@@ -89,7 +89,7 @@ external chart services are required.
 - **Ports**: the app expects MySQL/MariaDB on `127.0.0.1:3306` and Apache on port 80.
 - **Model diagrams**: open the PowerDesigner models with `pdlegacyshell16.exe`
   (under the PowerDesigner install directory) if `PdShell16.exe` fails to open CDM/LDM files.
-- **SQL queries demo**: the page `sql_queries.php` runs the 13 queries covering
+- **SQL queries demo**: sign in as an administrator and select **Admin → SQL Queries**. The page runs one of 13 fixed examples at a time, covering
   single-table, join (inner/outer/self), aggregate + GROUP BY + ORDER BY, date functions,
   subquery, correlated subquery, set operations (UNION/INTERSECT/EXCEPT), multi-table join
   and division query.

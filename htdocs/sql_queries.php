@@ -1,12 +1,14 @@
 <?php
 require_once __DIR__ . '/includes/db.php';
+require_admin();
+header('Cache-Control: private, no-store');
 
 /**
  * The 9 required SQL query categories.
  * Each entry: title, description, sql, type (single|join|agg|date|sub|corr|set|multi|div)
  */
 $queries = [
-    [
+    '1' => [
         'type'  => 'Single-table query',
         'title' => '1. Single-table query',
         'desc'  => 'List all female pets that are currently available for adoption.',
@@ -15,7 +17,7 @@ FROM pets
 WHERE status = 'available' AND gender = 'female'
 ORDER BY nickname",
     ],
-    [
+    '2a' => [
         'type'  => 'Join query (INNER)',
         'title' => '2a. Join query — INNER JOIN',
         'desc'  => 'Available pets with their breed, category and shelter.',
@@ -27,7 +29,7 @@ INNER JOIN shelters s       ON s.shelter_id = p.shelter_id
 WHERE p.status = 'available'
 ORDER BY p.pet_id",
     ],
-    [
+    '2b' => [
         'type'  => 'Join query (OUTER)',
         'title' => '2b. Join query — LEFT OUTER JOIN',
         'desc'  => 'Every pet, with its adoption record if it has one (NULL if none).',
@@ -36,7 +38,7 @@ FROM pets p
 LEFT JOIN adoption_records r ON r.pet_id = p.pet_id
 ORDER BY p.pet_id",
     ],
-    [
+    '2c' => [
         'type'  => 'Join query (SELF)',
         'title' => '2c. Join query — SELF JOIN',
         'desc'  => 'Pairs of available pets that share the same breed.',
@@ -47,7 +49,7 @@ JOIN breeds br ON br.breed_id = a.breed_id
 WHERE a.status = 'available' AND b.status = 'available'
 ORDER BY br.breed_name, a.nickname",
     ],
-    [
+    '3' => [
         'type'  => 'Aggregate with GROUP BY / ORDER BY',
         'title' => '3. Aggregate functions with GROUP BY and ORDER BY',
         'desc'  => 'Pet counts and weight statistics per shelter.',
@@ -63,7 +65,7 @@ LEFT JOIN pets p ON p.shelter_id = s.shelter_id
 GROUP BY s.shelter_id, s.name
 ORDER BY total_pets DESC, shelter",
     ],
-    [
+    '4' => [
         'type'  => 'Date and time functions',
         'title' => '4. Date and time functions',
         'desc'  => 'Age in months and days spent in the shelter for each available pet.',
@@ -77,7 +79,7 @@ FROM pets
 WHERE status = 'available'
 ORDER BY age_months DESC",
     ],
-    [
+    '5' => [
         'type'  => 'Subquery',
         'title' => '5. Subquery (non-correlated)',
         'desc'  => 'Pets that have never received an adoption application.',
@@ -86,7 +88,7 @@ FROM pets
 WHERE pet_id NOT IN (SELECT DISTINCT pet_id FROM adoption_applications)
 ORDER BY pet_id",
     ],
-    [
+    '6' => [
         'type'  => 'Correlated subquery',
         'title' => '6. Correlated subquery',
         'desc'  => 'The longest-waiting pet in each shelter.',
@@ -98,7 +100,7 @@ WHERE p.intake_date = (
 )
 ORDER BY s.name",
     ],
-    [
+    '7a' => [
         'type'  => 'Set operations (UNION)',
         'title' => '7a. Set operation — UNION',
         'desc'  => 'Adopted pets and frozen users, combined into one result set.',
@@ -108,7 +110,7 @@ UNION
 SELECT 'frozen user' AS kind, u.username AS name, u.frozen_reason AS extra
 FROM users u WHERE u.status = 'frozen'",
     ],
-    [
+    '7b' => [
         'type'  => 'Set operations (INTERSECT)',
         'title' => '7b. Set operation — INTERSECT',
         'desc'  => 'Breeds that have BOTH an available pet and an adopted pet.',
@@ -118,7 +120,7 @@ INTERSECT
 SELECT b.breed_name FROM breeds b
 JOIN pets p2 ON p2.breed_id = b.breed_id AND p2.status = 'adopted'",
     ],
-    [
+    '7c' => [
         'type'  => 'Set operations (EXCEPT)',
         'title' => '7c. Set operation — EXCEPT',
         'desc'  => 'Breeds that have an available pet but never an adopted pet.',
@@ -128,7 +130,7 @@ EXCEPT
 SELECT b.breed_name FROM breeds b
 JOIN pets p2 ON p2.breed_id = b.breed_id AND p2.status = 'adopted'",
     ],
-    [
+    '8' => [
         'type'  => 'Multi-table join',
         'title' => '8. Multi-table join query (5 tables)',
         'desc'  => 'Complete application trace: applicant, pet, shelter, reviewer.',
@@ -141,7 +143,7 @@ JOIN shelters s ON s.shelter_id = p.shelter_id
 LEFT JOIN users r ON r.user_id = a.reviewed_by
 ORDER BY a.application_id",
     ],
-    [
+    '9' => [
         'type'  => 'Division query',
         'title' => '9. Division query',
         'desc'  => 'Volunteers who have cared for EVERY pet in shelter 1 (relational division via double NOT EXISTS).',
@@ -159,53 +161,154 @@ ORDER BY v.full_name",
     ],
 ];
 
-function run_query(string $sql): array
+// The menu selects a fixed example. Only the SQL defined above is executed.
+$topics = [
+    1 => 'Single table', 2 => 'Joins', 3 => 'Aggregation', 4 => 'Date & time',
+    5 => 'Subqueries', 6 => 'Correlated subqueries', 7 => 'Set operations',
+    8 => 'Multi-table joins', 9 => 'Relational division',
+];
+$variants = [
+    2 => ['2a'=>'Inner join', '2b'=>'Left outer join', '2c'=>'Self join'],
+    7 => ['7a'=>'Union', '7b'=>'Intersect', '7c'=>'Except'],
+];
+$ids = array_keys($queries);
+$id = is_string($_GET['q'] ?? null) && isset($queries[$_GET['q']]) ? $_GET['q'] : '1';
+$topic = (int)$id;
+$position = array_search($id, array_map('strval', $ids), true);
+$query = $queries[$id];
+$error = false;
+$rows = [];
+try {
+    $rows = get_pdo()->query($query['sql'])->fetchAll(PDO::FETCH_ASSOC);
+} catch (PDOException $exception) {
+    error_log('PawHome query ' . $id . ': ' . $exception->getMessage());
+    $error = true;
+}
+$count = count($rows);
+$pages = max(1, (int)ceil($count / 30));
+$page = min($pages, max(1, (int)($_GET['page'] ?? 1)));
+
+// Highlight the vocabulary in these examples, escaping every token before output.
+function sql_markup(string $sql): string
 {
-    $stmt = get_pdo()->query($sql);
-    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    $parts = preg_split("/('(?:''|[^'])*'|[a-zA-Z_][a-zA-Z_0-9]*|[0-9]+)/", $sql, -1, PREG_SPLIT_DELIM_CAPTURE);
+    $output = '';
+    foreach ($parts as $word) {
+        $class = match (true) {
+            str_starts_with($word, "'") => 'literal',
+            ctype_digit($word) => 'number',
+            in_array($word, ['SELECT','FROM','WHERE','AS','AND','ORDER','BY','GROUP','INNER','LEFT',
+                'JOIN','ON','DESC','CASE','WHEN','THEN','ELSE','END','IN','DISTINCT','NOT','EXISTS',
+                'UNION','INTERSECT','EXCEPT','NULL','MONTH'], true) => 'keyword',
+            in_array($word, ['COUNT','SUM','MIN','MAX','ROUND','AVG','TIMESTAMPDIFF','CURDATE',
+                'DATEDIFF','DATE_FORMAT','YEAR'], true) => 'function',
+            default => '',
+        };
+        $output .= $class ? '<span class="' . $class . '">' . e($word) . '</span>' : e($word);
+    }
+    return $output;
 }
 
-$pageTitle = 'SQL Query Types';
+$isSqlPage = true;
+$pageTitle = 'SQL Queries';
 require __DIR__ . '/includes/header.php';
 ?>
-<h2 class="mb-2">The 9 Required SQL Query Types</h2>
-<p class="text-muted mb-4">Each category required by the grading rubric is demonstrated below with live results queried from the database.</p>
-
-<?php foreach ($queries as $q):
-    try {
-        $rows = run_query($q['sql']);
-    } catch (Throwable $ex) {
-        $rows = [];
-        echo '<div class="alert alert-danger">Query failed: ' . e($ex->getMessage()) . '</div>';
-    }
-?>
-    <div class="card mb-4 border-0 shadow-sm">
-        <div class="card-header bg-white d-flex justify-content-between align-items-center">
-            <strong><?= e($q['title']) ?></strong>
-            <span class="badge-soft bg-pending"><?= e($q['type']) ?></span>
+<div class="query-book">
+    <header class="qb-heading">
+        <div>
+            <h1>SQL Queries</h1>
+            <p><?= count($topics) ?> categories · <?= count($queries) ?> examples with live results</p>
         </div>
-        <div class="card-body">
-            <p class="small text-muted mb-2"><?= e($q['desc']) ?></p>
-            <pre class="bg-light p-3 rounded small mb-3" style="white-space:pre-wrap;"><?= e($q['sql']) ?></pre>
-            <?php if (!$rows): ?>
-                <div class="text-muted small">(no rows returned)</div>
-            <?php else: ?>
-                <div class="table-responsive">
-                    <table class="table table-sm table-bordered mb-0">
-                        <thead class="table-light"><tr>
-                            <?php foreach (array_keys($rows[0]) as $col): ?><th><?= e($col) ?></th><?php endforeach; ?>
-                        </tr></thead>
-                        <tbody>
-                        <?php foreach (array_slice($rows, 0, 30) as $r): ?>
-                            <tr><?php foreach ($r as $val): ?><td class="small"><?= e((string)($val ?? 'NULL')) ?></td><?php endforeach; ?></tr>
-                        <?php endforeach; ?>
-                        </tbody>
-                    </table>
+        <img src="<?= e(app_url('assets/art/peek-5.svg')) ?>" alt="">
+    </header>
+    <div class="qb-layout">
+        <nav class="qb-nav" aria-label="SQL categories">
+            <strong>Query categories</strong>
+            <?php foreach ($topics as $n => $name):
+                $first = isset($variants[$n]) ? array_key_first($variants[$n]) : $n; ?>
+                <a href="?q=<?= $first ?>" <?= $topic === $n ? 'aria-current="page"' : '' ?>>
+                    <span><?= sprintf('%02d',$n) ?></span><?= e($name) ?>
+                </a>
+            <?php endforeach; ?>
+        </nav>
+        <form class="qb-picker" method="get">
+            <select name="q" class="form-select" aria-label="Choose an example" onchange="this.form.requestSubmit()">
+                <?php foreach ($queries as $key => $item): ?>
+                    <option value="<?= $key ?>" <?= (string)$key === $id ? 'selected' : '' ?>><?= e($item['title']) ?></option>
+                <?php endforeach; ?>
+            </select>
+            <noscript><button class="btn btn-brand">Show</button></noscript>
+        </form>
+        <section class="qb-example">
+            <div class="qb-tools">
+                <span>Example <?= $position+1 ?> of <?= count($ids) ?></span>
+                <div>
+                    <?php if ($position > 0): ?><a href="?q=<?= $ids[$position-1] ?>" rel="prev">← Previous</a><?php endif; ?>
+                    <?php if ($position+1 < count($ids)): ?><a href="?q=<?= $ids[$position+1] ?>" rel="next">Next →</a><?php endif; ?>
                 </div>
-                <div class="small text-muted mt-1"><?= count($rows) ?> row(s)<?= count($rows) > 30 ? ' (showing first 30)' : '' ?></div>
+            </div>
+            <h2><?= e($query['title']) ?></h2>
+            <p><?= e($query['desc']) ?></p>
+            <?php if (isset($variants[$topic])): ?>
+                <nav class="qb-variants" aria-label="Examples in this category">
+                    <?php foreach ($variants[$topic] as $key => $name): ?>
+                        <a href="?q=<?= $key ?>" <?= $id === $key ? 'aria-current="page"' : '' ?>><?= e($name) ?></a>
+                    <?php endforeach; ?>
+                </nav>
             <?php endif; ?>
-        </div>
+            <div class="qb-code">
+                <div><span>SQL</span><button type="button" id="copy-query" aria-live="polite" hidden>Copy SQL</button></div>
+                <pre><code id="statement"><?= sql_markup($query['sql']) ?></code></pre>
+            </div>
+            <?php if ($error): ?>
+                <div class="alert alert-danger mt-3" role="alert">Could not run this example. Check the database and its supported SQL features.</div>
+            <?php else: ?>
+                <div class="qb-results">
+                    <h3>Results <span><?= $count ?> <?= $count === 1 ? 'row' : 'rows' ?></span></h3>
+                    <a href="?q=<?= $id ?>">↻ Refresh</a>
+                </div>
+                <?php if (!$rows): ?>
+                    <p>No matching records in the current database.</p>
+                <?php else: ?>
+                    <div class="qb-table" tabindex="0" role="region" aria-label="Query results">
+                        <table>
+                            <thead><tr>
+                                <?php foreach (array_keys($rows[0]) as $col): ?><th scope="col"><?= e($col) ?></th><?php endforeach; ?>
+                            </tr></thead>
+                            <tbody>
+                            <?php foreach (array_slice($rows, ($page-1)*30, 30) as $row): ?>
+                                <tr><?php foreach ($row as $value): ?>
+                                    <td><?= $value === null ? '<em>NULL</em>' : e((string)$value) ?></td>
+                                <?php endforeach; ?></tr>
+                            <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                    <?php if ($pages > 1): ?>
+                        <nav class="qb-pages" aria-label="Result pages">
+                            <?php if ($page > 1): ?><a href="?q=<?= $id ?>&amp;page=<?= $page-1 ?>">← Previous</a><?php endif; ?>
+                            Page <?= $page ?> of <?= $pages ?>
+                            <?php if ($page < $pages): ?><a href="?q=<?= $id ?>&amp;page=<?= $page+1 ?>">Next →</a><?php endif; ?>
+                        </nav>
+                    <?php endif; ?>
+                <?php endif; ?>
+            <?php endif; ?>
+        </section>
     </div>
-<?php endforeach; ?>
-
+</div>
+<script>
+const copyQuery = document.getElementById('copy-query');
+if (navigator.clipboard) {
+    copyQuery.hidden = false;
+    copyQuery.addEventListener('click', async () => {
+        try {
+            await navigator.clipboard.writeText(document.getElementById('statement').textContent);
+            copyQuery.textContent = 'Copied ✓';
+        } catch {
+            copyQuery.textContent = 'Select SQL to copy manually';
+        }
+        setTimeout(() => copyQuery.textContent = 'Copy SQL', 2200);
+    });
+}
+</script>
 <?php require __DIR__ . '/includes/footer.php'; ?>
