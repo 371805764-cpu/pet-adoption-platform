@@ -47,79 +47,69 @@ $stats = get_pdo()->query(
 
 $pageTitle = 'Find Your New Best Friend';
 require __DIR__ . '/includes/header.php';
+require __DIR__ . '/includes/portrait.php';
 ?>
-<div class="hero mb-4">
-    <h1 class="display-6">Find Your New Best Friend</h1>
-    <p class="lead mb-0">Browse adoptable pets from local shelters and give them a loving home.</p>
-</div>
-
-<div class="row g-3 mb-4">
-    <div class="col-6 col-md-3"><div class="stat-card"><div class="num"><?= (int)$stats['available'] ?></div><div class="small text-muted">Available pets</div></div></div>
-    <div class="col-6 col-md-3"><div class="stat-card"><div class="num"><?= (int)$stats['adopted'] ?></div><div class="small text-muted">Adopted</div></div></div>
-    <div class="col-6 col-md-3"><div class="stat-card"><div class="num"><?= (int)$stats['applications'] ?></div><div class="small text-muted">Applications</div></div></div>
-    <div class="col-6 col-md-3"><div class="stat-card"><div class="num"><?= (int)$stats['shelters'] ?></div><div class="small text-muted">Shelters</div></div></div>
-</div>
-
-<form class="card p-3 mb-4 border-0 shadow-sm" method="get">
-    <div class="row g-2 align-items-end">
-        <div class="col-md-4">
-            <label class="form-label small mb-1">Keyword</label>
-            <input class="form-control" name="q" value="<?= e($q) ?>" placeholder="Name, breed or personality">
-        </div>
-        <div class="col-md-3">
-            <label class="form-label small mb-1">Category</label>
-            <select class="form-select" name="category">
-                <option value="">All categories</option>
-                <?php foreach ($categories as $c): ?>
-                    <option value="<?= (int)$c['category_id'] ?>" <?= $categoryId === (int)$c['category_id'] ? 'selected' : '' ?>>
-                        <?= e($c['category_name']) ?>
-                    </option>
-                <?php endforeach; ?>
-            </select>
-        </div>
-        <div class="col-md-3">
-            <label class="form-label small mb-1">Status</label>
-            <select class="form-select" name="status">
-                <option value="available" <?= $status === 'available' ? 'selected' : '' ?>>Available</option>
-                <option value="pending"   <?= $status === 'pending'   ? 'selected' : '' ?>>Pending</option>
-                <option value="adopted"   <?= $status === 'adopted'   ? 'selected' : '' ?>>Adopted</option>
-                <option value="all"       <?= $status === 'all'       ? 'selected' : '' ?>>All</option>
-            </select>
-        </div>
-        <div class="col-md-2 d-grid">
-            <button class="btn btn-brand">Search</button>
-        </div>
+<section class="welcome">
+    <div>
+        <h1>Find your new<br><em>best friend.</em></h1>
+        <p>Meet <?= (int)$stats['available'] ?> pets looking for a home across <?= (int)$stats['shelters'] ?> local shelters.</p>
+        <a href="#pets" class="btn btn-brand">Meet the pets <span aria-hidden="true">↓</span></a>
     </div>
-</form>
+</section>
 
+<section id="pets">
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <h2 class="m-0">Browse pets <small><?= count($pets) ?></small></h2>
+    <?php if ($q !== '' || $categoryId !== null || $status !== 'available'): ?>
+        <a href="index.php#pets">Reset filters</a>
+    <?php endif; ?>
+</div>
+<form class="filters" action="index.php#pets" method="get">
+    <label class="keyword">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22"/></svg>
+        <input type="search" class="form-control" name="q" value="<?= e($q) ?>" placeholder="Search by name, breed or personality" aria-label="Search pets">
+    </label>
+    <select class="form-select" name="category" aria-label="Pet type">
+        <option value="">All pet types</option>
+        <?php foreach ($categories as $c): ?>
+            <option value="<?= (int)$c['category_id'] ?>" <?= $categoryId === (int)$c['category_id'] ? 'selected' : '' ?>><?= e($c['category_name']) ?></option>
+        <?php endforeach; ?>
+    </select>
+    <select class="form-select" name="status" aria-label="Adoption status">
+        <?php foreach (['available','pending','adopted','all'] as $value): ?>
+            <option value="<?= $value ?>" <?= $status === $value ? 'selected' : '' ?>><?= $value === 'all' ? 'All statuses' : ucfirst($value) ?></option>
+        <?php endforeach; ?>
+    </select>
+    <button class="btn btn-brand">Search</button>
+</form>
 <?php if (!$pets): ?>
-    <div class="alert alert-info">No pets match your search. Try different keywords.</div>
-<?php else: ?>
+    <div class="text-center py-5"><h3>No matching pets</h3>Try another breed or <a href="index.php#pets">clear your filters</a>.</div>
+<?php endif; ?>
 <div class="row g-4">
-    <?php foreach ($pets as $pet):
-        $cls = strtolower($pet['category_name'] ?? 'other');
-        if (!in_array($cls, ['dog','cat','rabbit','bird','turtle'], true)) $cls = 'other';
-    ?>
-    <div class="col-sm-6 col-md-4 col-lg-3">
-        <div class="card card-pet">
-            <div class="pet-avatar <?= $cls ?>"></div>
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-start">
-                    <h5 class="card-title mb-1"><?= e($pet['nickname']) ?></h5>
-                    <span class="badge-soft bg-<?= e($pet['status']) ?>"><?= e(ucfirst($pet['status'])) ?></span>
+    <?php foreach ($pets as $pet): ?>
+    <div class="col-sm-6 col-lg-3">
+        <a class="listing" href="<?= e(app_url('pet_detail.php?id=' . $pet['pet_id'])) ?>">
+            <?php portrait($pet); ?>
+            <span class="badge-soft bg-<?= e($pet['status']) ?>"><?= e(ucfirst($pet['status'])) ?></span>
+            <div class="bio">
+                <h3><?= e($pet['nickname']) ?><span aria-hidden="true">↗</span></h3>
+                <div><?= e($pet['breed_name'] ?? 'Unknown breed') ?></div>
+                <div class="traits">
+                    <span><?= e(ucfirst($pet['gender'])) ?></span>
+                    <?php if ($pet['age_months'] !== null): ?><span><?= (int)$pet['age_months'] ?> mo</span><?php endif; ?>
+                    <span><?= e($pet['color']) ?></span>
                 </div>
-                <p class="small text-muted mb-2">
-                    <?= e($pet['breed_name'] ?? 'Unknown breed') ?> &middot; <?= e($pet['category_name'] ?? 'Other') ?>
-                </p>
-                <p class="small mb-3" style="min-height:2.4em">
-                    <?= e(mb_strimwidth($pet['personality'] ?? '', 0, 70, '…')) ?>
-                </p>
-                <a class="btn btn-outline-secondary btn-sm w-100" href="<?= e(app_url('pet_detail.php?id=' . $pet['pet_id'])) ?>">View details</a>
+                <p><?= e($pet['personality']) ?></p>
+                <small><?= e($pet['shelter_name']) ?></small>
             </div>
-        </div>
+        </a>
     </div>
     <?php endforeach; ?>
 </div>
-<?php endif; ?>
-
+</section>
+<div class="totals">
+    <?php foreach (['available'=>'Available pets','adopted'=>'Adopted','applications'=>'Applications','shelters'=>'Shelters'] as $key=>$label): ?>
+        <div><strong><?= (int)$stats[$key] ?></strong><?= $label ?></div>
+    <?php endforeach; ?>
+</div>
 <?php require __DIR__ . '/includes/footer.php'; ?>

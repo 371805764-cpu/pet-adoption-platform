@@ -62,18 +62,16 @@ if ($u) {
     $myApps = $s2->fetchAll();
 }
 
-$cls = strtolower($pet['category_name'] ?? 'other');
-if (!in_array($cls, ['dog','cat','rabbit','bird','turtle'], true)) $cls = 'other';
-
 $pageTitle = $pet['nickname'];
 require __DIR__ . '/includes/header.php';
+require __DIR__ . '/includes/portrait.php';
 ?>
 <a href="<?= e(app_url('index.php')) ?>" class="d-inline-block mb-3">&larr; Back to all pets</a>
 
 <div class="row g-4">
     <div class="col-md-5">
         <div class="card card-pet">
-            <div class="pet-avatar <?= $cls ?>" style="height:260px;font-size:6rem;"></div>
+            <?php portrait($pet); ?>
         </div>
     </div>
     <div class="col-md-7">
@@ -105,7 +103,7 @@ require __DIR__ . '/includes/header.php';
             <?php endif; ?>
 
             <?php if (!$u): ?>
-                <div class="alert alert-warning">Please <a href="<?= e(app_url('login.php')) ?>">log in</a> to apply for adoption.</div>
+                <a class="btn btn-brand" href="<?= e(app_url('login.php?pet=' . $petId)) ?>">Log in to apply →</a>
             <?php elseif ($u['status'] === 'frozen'): ?>
                 <div class="alert alert-danger">Your account is frozen, so you cannot submit new applications.</div>
             <?php else: ?>

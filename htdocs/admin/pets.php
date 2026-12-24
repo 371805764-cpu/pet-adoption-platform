@@ -14,6 +14,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_pet'])) {
         'birth_date'   => $_POST['birth_date'] ?: null,
         'age_months'   => $_POST['age_months'] !== '' ? (int)$_POST['age_months'] : null,
         'gender'       => $_POST['gender'] ?? 'unknown',
+        'photo_url'    => trim($_POST['photo_url'] ?? '') ?: null,
         'color'        => trim($_POST['color'] ?? ''),
         'personality'  => trim($_POST['personality'] ?? ''),
         'weight_kg'    => $_POST['weight_kg'] !== '' ? (float)$_POST['weight_kg'] : null,
@@ -23,30 +24,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_pet'])) {
         'description'  => trim($_POST['description'] ?? ''),
     ];
     $petId = isset($_POST['pet_id']) ? (int)$_POST['pet_id'] : 0;
-    if ($fields['nickname'] === '' || $fields['shelter_id'] <= 0) {
+    $photo = $fields['photo_url'];
+    if ($photo && (strlen($photo) > 255 || !filter_var($photo, FILTER_VALIDATE_URL) || parse_url($photo, PHP_URL_SCHEME) !== 'https')) {
+        flash('Use an HTTPS photo URL up to 255 characters.', 'danger');
+    } elseif ($fields['nickname'] === '' || $fields['shelter_id'] <= 0) {
         flash('Nickname and shelter are required.', 'danger');
     } else {
         if ($petId > 0) {
             $sql = 'UPDATE pets SET shelter_id=?, breed_id=?, nickname=?, birth_date=?, age_months=?, gender=?,
-                    color=?, personality=?, weight_kg=?, health_status=?, status=?, intake_date=?, description=?
+                    color=?, personality=?, weight_kg=?, health_status=?, status=?, intake_date=?, description=?, photo_url=?
                     WHERE pet_id=?';
             get_pdo()->prepare($sql)->execute([
                 $fields['shelter_id'], $fields['breed_id'], $fields['nickname'], $fields['birth_date'],
                 $fields['age_months'], $fields['gender'], $fields['color'], $fields['personality'],
                 $fields['weight_kg'], $fields['health_status'], $fields['status'], $fields['intake_date'],
-                $fields['description'], $petId,
+                $fields['description'], $fields['photo_url'], $petId,
             ]);
             audit('update_pet', 'pets', $petId, 'Updated pet ' . $fields['nickname']);
             flash('Pet updated.');
         } else {
             $sql = 'INSERT INTO pets (shelter_id, breed_id, nickname, birth_date, age_months, gender, color,
-                    personality, weight_kg, health_status, status, intake_date, description)
-                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)';
+                    personality, weight_kg, health_status, status, intake_date, description, photo_url)
+                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)';
             get_pdo()->prepare($sql)->execute([
                 $fields['shelter_id'], $fields['breed_id'], $fields['nickname'], $fields['birth_date'],
                 $fields['age_months'], $fields['gender'], $fields['color'], $fields['personality'],
                 $fields['weight_kg'], $fields['health_status'], $fields['status'], $fields['intake_date'],
-                $fields['description'],
+                $fields['description'], $fields['photo_url'],
             ]);
             $newId = (int)get_pdo()->lastInsertId();
             audit('create_pet', 'pets', $newId, 'Created pet ' . $fields['nickname']);
@@ -92,7 +96,7 @@ require __DIR__ . '/../includes/header.php';
 ?>
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h2 class="mb-0">Manage Pets</h2>
-    <a class="btn btn-brand" href="<?= e(app_url('admin/pets.php?action=edit')) ?>"><i class="bi bi-plus-lg"></i> Add pet</a>
+    <a class="btn btn-brand" href="<?= e(app_url('admin/pets.php?action=edit')) ?>">+ Add pet</a>
 </div>
 
 <?php if ($action === 'edit'): $v = $editing ?: []; ?>
@@ -174,6 +178,8 @@ require __DIR__ . '/../includes/header.php';
                     <input class="form-control" name="personality" value="<?= e($v['personality'] ?? '') ?>">
                 </div>
                 <div class="col-12">
+                    <label class="form-label" for="photo">Photo URL (optional)</label>
+                    <input class="form-control mb-3" id="photo" type="url" pattern="https://.+" maxlength="255" name="photo_url" placeholder="https://…" value="<?= e($v['photo_url'] ?? '') ?>">
                     <label class="form-label">Description</label>
                     <textarea class="form-control" name="description" rows="2"><?= e($v['description'] ?? '') ?></textarea>
                 </div>

@@ -24,7 +24,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             get_pdo()->prepare('UPDATE users SET last_login_at = NOW() WHERE user_id = ?')
                      ->execute([$user['user_id']]);
             audit('login', 'users', (int)$user['user_id'], 'User logged in');
-            redirect('index.php');
+            $petId = (int)($_GET['pet'] ?? 0);
+            redirect($petId > 0 ? 'pet_detail.php?id=' . $petId : 'index.php');
         }
     } else {
         $error = 'Invalid username or password.';
