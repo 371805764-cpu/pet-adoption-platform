@@ -64,37 +64,44 @@ if ($u) {
     $myApps = $s2->fetchAll();
 }
 
+$adoptionPage = true;
 $pageTitle = $pet['nickname'];
 require __DIR__ . '/includes/header.php';
 require __DIR__ . '/includes/portrait.php';
 ?>
-<a href="<?= e(app_url('index.php')) ?>" class="d-inline-block mb-3">&larr; Back to all pets</a>
-
-<div class="row g-4">
-    <div class="col-md-5">
-        <div class="card card-pet">
+<div class="adoption">
+    <a class="back-pets" href="<?= e(app_url('index.php#pets')) ?>">← Back to all pets</a>
+    <div class="pet-layout">
+        <aside class="pet-location">
             <?php portrait($pet); ?>
-        </div>
-    </div>
-    <div class="col-md-7">
-        <div class="d-flex justify-content-between align-items-start">
-            <h1 class="mb-1"><?= e($pet['nickname']) ?></h1>
-            <span class="badge-soft bg-<?= e($pet['status']) ?> fs-6"><?= e(ucfirst($pet['status'])) ?></span>
-        </div>
-        <p class="text-muted mb-3"><?= e($pet['breed_name'] ?? 'Unknown breed') ?> &middot; <?= e($pet['category_name'] ?? 'Other') ?></p>
-
-        <table class="table table-borderless mb-4">
-            <tr><th style="width:35%">Gender</th><td><?= e(ucfirst($pet['gender'])) ?></td></tr>
-            <tr><th>Color</th><td><?= e($pet['color'] ?? 'Not specified') ?></td></tr>
-            <tr><th>Age (approx.)</th><td><?= $pet['age_months'] ? (int)$pet['age_months'] . ' months' : 'Unknown' ?></td></tr>
-            <tr><th>Weight</th><td><?= $pet['weight_kg'] ? e((string)$pet['weight_kg']) . ' kg' : 'Unknown' ?></td></tr>
-            <tr><th>Health</th><td><?= e(ucfirst(str_replace('_', ' ', $pet['health_status']))) ?></td></tr>
-            <tr><th>Personality</th><td><?= e($pet['personality'] ?? '—') ?></td></tr>
-            <tr><th>Shelter</th><td><?= e($pet['shelter_name'] ?? '—') ?><?= $pet['shelter_city'] ? ' (' . e($pet['shelter_city']) . ')' : '' ?></td></tr>
-            <tr><th>Intake date</th><td><?= e($pet['intake_date']) ?></td></tr>
-        </table>
-
-        <p><?= nl2br(e($pet['description'] ?? '')) ?></p>
+            <div>
+                <img src="<?= e(app_url('assets/art/paw.svg')) ?>" alt="" width="30">
+                <div>
+                    <strong><?= e($pet['shelter_name'] ?? 'Shelter not listed') ?></strong>
+                    <p><?= e($pet['shelter_city'] ?? '') ?> · Intake on <?= date('M j, Y', strtotime($pet['intake_date'])) ?></p>
+                </div>
+            </div>
+        </aside>
+        <article class="pet-story">
+            <div class="adoption-title">
+                <h1><?= e($pet['nickname']) ?></h1>
+                <span class="badge-soft bg-<?= e($pet['status']) ?>"><?= e(ucfirst($pet['status'])) ?></span>
+            </div>
+            <p><?= e($pet['breed_name'] ?? 'Unknown breed') ?> · <?= e($pet['category_name'] ?? 'Other') ?></p>
+            <dl class="pet-facts">
+                <div><dt>Gender</dt><dd><?= e(ucfirst($pet['gender'])) ?></dd></div>
+                <div><dt>Age (approx.)</dt><dd><?= $pet['age_months'] !== null ? (int)$pet['age_months'] . ' mo' : 'Unknown' ?></dd></div>
+                <div><dt>Weight</dt><dd><?= $pet['weight_kg'] ? (float)$pet['weight_kg'] . ' kg' : 'Unknown' ?></dd></div>
+                <div><dt>Color</dt><dd><?= e($pet['color'] ?: 'Unknown') ?></dd></div>
+            </dl>
+            <h2>About <?= e($pet['nickname']) ?></h2>
+            <p><?= nl2br(e($pet['description'] ?? '')) ?></p>
+            <div class="temperament">
+                <?php foreach (array_filter(array_map('trim', explode(',', $pet['personality'] ?? ''))) as $trait): ?>
+                    <span><?= e(ucfirst($trait)) ?></span>
+                <?php endforeach; ?>
+            </div>
+            <p class="health-note"><strong>Health</strong> · <?= e(ucfirst(str_replace('_', ' ', $pet['health_status']))) ?></p>
 
         <?php if (in_array('pending', array_column($myApps, 'status'), true)): ?>
             <div class="alert alert-info">
@@ -103,7 +110,7 @@ require __DIR__ . '/includes/portrait.php';
             </div>
         <?php elseif ($pet['status'] === 'available'): ?>
             <hr>
-            <h4>Adopt <?= e($pet['nickname']) ?></h4>
+            <h2>Adopt <?= e($pet['nickname']) ?></h2>
 
             <?php if ($applyError): ?>
                 <div class="alert alert-danger"><?= e($applyError) ?></div>
@@ -116,21 +123,21 @@ require __DIR__ . '/includes/portrait.php';
             <?php else: ?>
                 <?php if ($myApps): ?>
                     <div class="alert alert-info">
-                        You already applied for <?= e($pet['nickname']) ?>:
+                        Previous applications for <?= e($pet['nickname']) ?>:
                         <?php foreach ($myApps as $a): ?>
                             <span class="badge-soft bg-<?= e($a['status']) ?>"><?= e(ucfirst($a['status'])) ?></span>
                         <?php endforeach; ?>
                     </div>
                 <?php endif; ?>
-                <form method="post" class="card p-3 border-0 shadow-sm">
+                <form method="post" class="adoption-form">
                     <input type="hidden" name="apply" value="1">
                     <div class="mb-3">
-                        <label class="form-label">Why do you want to adopt <?= e($pet['nickname']) ?>? *</label>
-                        <textarea class="form-control" name="motivation" rows="3" required></textarea>
+                        <label class="form-label" for="motivation">Why do you want to adopt <?= e($pet['nickname']) ?>? *</label>
+                        <textarea class="form-control" name="motivation" id="motivation" rows="3" required><?= e($motivation ?? '') ?></textarea>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Your living area (province / city / district)</label>
-                        <input class="form-control" name="living_area" placeholder="e.g. Nanshan, Shenzhen">
+                        <label class="form-label" for="living_area">Your living area (province / city / district)</label>
+                        <input class="form-control" name="living_area" id="living_area" maxlength="80" value="<?= e($livingArea ?? '') ?>" placeholder="e.g. Nanshan, Shenzhen">
                     </div>
                     <button class="btn btn-brand" type="submit">Submit application</button>
                     <p class="small text-muted mt-2 mb-0">Tip: complete your profile details after submitting — the admin reviews them.</p>
@@ -139,6 +146,7 @@ require __DIR__ . '/includes/portrait.php';
         <?php else: ?>
             <div class="alert alert-secondary">This pet is not currently available for adoption (status: <?= e($pet['status']) ?>).</div>
         <?php endif; ?>
+        </article>
     </div>
 </div>
 <?php require __DIR__ . '/includes/footer.php'; ?>

@@ -20,6 +20,12 @@ $u = current_user();
     <?php if (!empty($isSqlPage)): ?>
         <link href="<?= e(app_url('assets/css/queries.css')) ?>" rel="stylesheet">
     <?php endif; ?>
+    <?php if (isset($registering)): ?>
+        <link href="<?= e(app_url('assets/css/account.css')) ?>" rel="stylesheet">
+    <?php endif; ?>
+    <?php if (!empty($adoptionPage)): ?>
+        <link href="<?= e(app_url('assets/css/adoption.css')) ?>" rel="stylesheet">
+    <?php endif; ?>
 </head>
 <body<?= !empty($isHome) ? ' class="home"' : '' ?>>
 <nav class="navbar navbar-expand-lg">
@@ -58,8 +64,8 @@ $u = current_user();
                     <li class="nav-item"><span class="nav-link">Hi, <?= e($u['full_name']) ?><?= is_admin() ? ' (admin)' : '' ?></span></li>
                     <li class="nav-item"><a class="nav-link" href="<?= e(app_url('logout.php')) ?>">Logout</a></li>
                 <?php else: ?>
-                    <li class="nav-item"><a class="nav-link" href="<?= e(app_url('login.php')) ?>">Log in</a></li>
-                    <li class="nav-item"><a class="btn btn-brand ms-lg-2" href="<?= e(app_url('register.php')) ?>">Sign up</a></li>
+                    <li class="nav-item"><a class="nav-link" href="<?= e(app_url('login.php' . ($petQuery ?? ''))) ?>">Log in</a></li>
+                    <li class="nav-item"><a class="btn btn-brand ms-lg-2" href="<?= e(app_url('register.php' . ($petQuery ?? ''))) ?>">Sign up</a></li>
                 <?php endif; ?>
             </ul>
         </div>

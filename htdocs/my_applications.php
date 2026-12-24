@@ -27,14 +27,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['withdraw'])) {
 
 // Allow the applicant to maintain their personal profile (1:1 user_profiles).
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_profile'])) {
-    $gender   = $_POST['gender'] ?? null;
+    $gender   = ($_POST['gender'] ?? '') ?: null;
     $birth    = $_POST['birth_date'] ?: null;
     $province = trim($_POST['province'] ?? '');
     $city     = trim($_POST['city'] ?? '');
     $district = trim($_POST['district'] ?? '');
     $phone    = trim($_POST['phone'] ?? '');
     $occup    = trim($_POST['occupation'] ?? '');
-    $housing  = $_POST['housing_type'] ?? null;
+    $housing  = ($_POST['housing_type'] ?? '') ?: null;
     $other    = isset($_POST['has_other_pets']) ? 1 : 0;
 
     $stmt = get_pdo()->prepare(
@@ -54,40 +54,76 @@ $profile = $profile->fetch() ?: [];
 
 $stmt = get_pdo()->prepare(
     'SELECT a.application_id, a.status, a.motivation, a.submitted_at, a.reviewed_at, a.review_comment,
-            p.pet_id, p.nickname, p.status AS pet_status
+            a.living_area, p.pet_id, p.nickname, p.status AS pet_status, p.photo_url, c.category_name,
+            (SELECT MAX(h.changed_at) FROM application_status_history h
+             WHERE h.application_id=a.application_id AND h.new_status=\'withdrawn\') AS withdrawn_at
      FROM adoption_applications a
      JOIN pets p ON p.pet_id = a.pet_id
+     LEFT JOIN breeds b ON b.breed_id=p.breed_id
+     LEFT JOIN pet_categories c ON c.category_id=b.category_id
      WHERE a.user_id = ?
      ORDER BY a.submitted_at DESC, a.application_id DESC'
 );
 $stmt->execute([$u['user_id']]);
 $apps = $stmt->fetchAll();
 
+$filters = ['all','pending','approved','rejected','withdrawn'];
+$selected = in_array($_GET['status'] ?? '', $filters, true) ? $_GET['status'] : 'all';
+$counts = array_count_values(array_column($apps, 'status'));
+$visible = array_filter($apps, fn($a) => $selected === 'all' || $a['status'] === $selected);
+$adoptionPage = true;
+require __DIR__ . '/includes/portrait.php';
 $pageTitle = 'My Applications';
 require __DIR__ . '/includes/header.php';
 ?>
-<h2 class="mb-4">My Adoption Applications</h2>
+<div class="adoption">
+    <header class="requests-head">
+        <div>
+            <h1>My applications</h1>
+            <p>Review your adoption requests and keep your profile up to date.</p>
+        </div>
+        <a class="btn btn-brand" href="#profile">Edit profile</a>
+    </header>
+    <nav class="request-tabs" aria-label="Application status">
+        <?php foreach ($filters as $filter): ?>
+            <a href="?status=<?= $filter ?>" <?= $filter === $selected ? 'aria-current="page"' : '' ?>>
+                <?= ucfirst($filter) ?> <span><?= $filter === 'all' ? count($apps) : ($counts[$filter] ?? 0) ?></span>
+            </a>
+        <?php endforeach; ?>
+    </nav>
+    <?php if (!$visible): ?>
+        <div class="adoption-empty">
+            <img src="<?= e(app_url('assets/art/peek-6.svg')) ?>" width="120" alt="">
+            <h2><?= !$apps ? 'No applications yet' : 'No ' . $selected . ' applications' ?></h2>
+            <a href="<?= e(app_url('index.php#pets')) ?>">Browse pets →</a>
+        </div>
+    <?php endif; ?>
+    <?php foreach ($visible as $a):
+        $petUrl = e(app_url('pet_detail.php?id=' . $a['pet_id']));
+        $closed = $a['status'] === 'withdrawn' ? $a['withdrawn_at'] : $a['reviewed_at'];
+    ?>
+        <article class="request">
+            <a class="request-art" href="<?= $petUrl ?>"><?php portrait($a); ?></a>
+            <div class="request-main">
+                <div class="adoption-title">
+                    <h2><a href="<?= $petUrl ?>"><?= e($a['nickname']) ?></a></h2>
+                    <span class="badge-soft bg-<?= e($a['status']) ?>"><?= e(ucfirst($a['status'])) ?></span>
+                </div>
+                <div class="request-track">
+                    <span>Submitted <?= date('M j, Y', strtotime($a['submitted_at'])) ?></span>
+                    <span><?= $a['status'] === 'pending' ? 'Awaiting review' : e(ucfirst($a['status'])) ?>
+                        <?= $closed ? date('M j, Y', strtotime($closed)) : '' ?></span>
+                </div>
+                <?php if ($a['review_comment']): ?>
+                    <p class="review-note"><?= e($a['review_comment']) ?></p>
+                <?php endif; ?>
+                <div class="request-actions">
+                    <details>
+                        <summary>Application #<?= (int)$a['application_id'] ?></summary>
+                        <p><?= nl2br(e($a['motivation'])) ?></p>
+                        <?php if ($a['living_area']): ?><p>Living area · <?= e($a['living_area']) ?></p><?php endif; ?>
+                    </details>
 
-<?php if (!$apps): ?>
-    <div class="alert alert-info">You have not submitted any adoption applications yet. <a href="<?= e(app_url('index.php')) ?>">Browse pets</a> to find a companion!</div>
-<?php else: ?>
-<div class="table-responsive">
-    <table class="table bg-white align-middle">
-        <thead>
-            <tr>
-                <th>#</th><th>Pet</th><th>Motivation</th><th>Submitted</th><th>Status</th><th>Review comment</th><th>Action</th>
-            </tr>
-        </thead>
-        <tbody>
-        <?php foreach ($apps as $a): ?>
-            <tr>
-                <td><?= (int)$a['application_id'] ?></td>
-                <td><a href="<?= e(app_url('pet_detail.php?id=' . $a['pet_id'])) ?>"><?= e($a['nickname']) ?></a></td>
-                <td class="small"><?= e(mb_strimwidth($a['motivation'], 0, 60, '…')) ?></td>
-                <td class="small"><?= e($a['submitted_at']) ?></td>
-                <td><span class="badge-soft bg-<?= e($a['status']) ?>"><?= e(ucfirst($a['status'])) ?></span></td>
-                <td class="small"><?= e($a['review_comment'] ?? '—') ?></td>
-                <td>
                     <?php if ($a['status'] === 'pending'): ?>
                         <form method="post" data-pet="<?= e($a['nickname']) ?>"
                               onsubmit="return confirm('Withdraw your application for ' + this.dataset.pet + '? This will end the review.');">
@@ -98,25 +134,19 @@ require __DIR__ . '/includes/header.php';
                         </form>
                     <?php elseif ($a['status'] === 'withdrawn' && $a['pet_status'] === 'available'): ?>
                         <a class="text-nowrap" href="<?= e(app_url('pet_detail.php?id=' . $a['pet_id'])) ?>">View pet</a>
-                    <?php else: ?>
-                        —
                     <?php endif; ?>
-                </td>
-            </tr>
-        <?php endforeach; ?>
-        </tbody>
-    </table>
-</div>
-<?php endif; ?>
-
-<hr class="my-5">
-<h4 class="mb-3">My Personal Profile</h4>
-<form method="post" class="card p-3 border-0 shadow-sm">
+                </div>
+            </div>
+        </article>
+    <?php endforeach; ?>
+    <details id="profile" class="profile-box" <?= !$apps ? 'open' : '' ?>>
+        <summary>My personal profile</summary>
+<form method="post" class="pt-3">
     <input type="hidden" name="save_profile" value="1">
     <div class="row g-3">
         <div class="col-md-4">
-            <label class="form-label">Gender</label>
-            <select class="form-select" name="gender">
+            <label class="form-label" for="gender">Gender</label>
+            <select class="form-select" name="gender" id="gender">
                 <option value="">Prefer not to say</option>
                 <option value="male"   <?= ($profile['gender'] ?? '') === 'male' ? 'selected' : '' ?>>Male</option>
                 <option value="female" <?= ($profile['gender'] ?? '') === 'female' ? 'selected' : '' ?>>Female</option>
@@ -124,32 +154,32 @@ require __DIR__ . '/includes/header.php';
             </select>
         </div>
         <div class="col-md-4">
-            <label class="form-label">Date of birth</label>
-            <input type="date" class="form-control" name="birth_date" value="<?= e($profile['birth_date'] ?? '') ?>">
+            <label class="form-label" for="birth_date">Date of birth</label>
+            <input type="date" class="form-control" name="birth_date" id="birth_date" value="<?= e($profile['birth_date'] ?? '') ?>">
         </div>
         <div class="col-md-4">
-            <label class="form-label">Phone</label>
-            <input class="form-control" name="phone" value="<?= e($profile['phone'] ?? '') ?>">
+            <label class="form-label" for="phone">Phone</label>
+            <input class="form-control" name="phone" id="phone" value="<?= e($profile['phone'] ?? '') ?>">
         </div>
         <div class="col-md-4">
-            <label class="form-label">Province</label>
-            <input class="form-control" name="province" value="<?= e($profile['province'] ?? '') ?>">
+            <label class="form-label" for="province">Province</label>
+            <input class="form-control" name="province" id="province" value="<?= e($profile['province'] ?? '') ?>">
         </div>
         <div class="col-md-4">
-            <label class="form-label">City</label>
-            <input class="form-control" name="city" value="<?= e($profile['city'] ?? '') ?>">
+            <label class="form-label" for="city">City</label>
+            <input class="form-control" name="city" id="city" value="<?= e($profile['city'] ?? '') ?>">
         </div>
         <div class="col-md-4">
-            <label class="form-label">District</label>
-            <input class="form-control" name="district" value="<?= e($profile['district'] ?? '') ?>">
+            <label class="form-label" for="district">District</label>
+            <input class="form-control" name="district" id="district" value="<?= e($profile['district'] ?? '') ?>">
         </div>
         <div class="col-md-4">
-            <label class="form-label">Occupation</label>
-            <input class="form-control" name="occupation" value="<?= e($profile['occupation'] ?? '') ?>">
+            <label class="form-label" for="occupation">Occupation</label>
+            <input class="form-control" name="occupation" id="occupation" value="<?= e($profile['occupation'] ?? '') ?>">
         </div>
         <div class="col-md-4">
-            <label class="form-label">Housing type</label>
-            <select class="form-select" name="housing_type">
+            <label class="form-label" for="housing_type">Housing type</label>
+            <select class="form-select" name="housing_type" id="housing_type">
                 <option value="">Not specified</option>
                 <option value="apartment" <?= ($profile['housing_type'] ?? '') === 'apartment' ? 'selected' : '' ?>>Apartment</option>
                 <option value="house"     <?= ($profile['housing_type'] ?? '') === 'house' ? 'selected' : '' ?>>House</option>
@@ -168,4 +198,11 @@ require __DIR__ . '/includes/header.php';
         <button class="btn btn-brand">Save profile</button>
     </div>
 </form>
+    </details>
+</div>
+<script>
+document.querySelector('a[href="#profile"]').addEventListener('click', () => {
+    document.getElementById('profile').open = true;
+});
+</script>
 <?php require __DIR__ . '/includes/footer.php'; ?>

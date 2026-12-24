@@ -68,7 +68,7 @@ h1,h2,h3,.navbar-brand { font-weight:750; letter-spacing:-.035em }
 .species [aria-current]:hover { background:#104b3e }
 .species a:first-child[aria-current] img { filter:brightness(0) invert(1) }
 .species .clear { border:none; background:transparent; text-decoration:underline; margin-left:auto; padding:0 5px }
-.listing,.card,.login-card {
+.listing,.card {
     background:white; border:1px solid var(--line); border-radius:20px;
     box-shadow:0 5px 14px #253d3310; overflow:hidden;
 }
@@ -91,8 +91,6 @@ h1,h2,h3,.navbar-brand { font-weight:750; letter-spacing:-.035em }
 .bio small { display:flex; gap:6px; align-items:center; border-top:1px solid var(--line); padding-top:12px }
 .totals { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-top:40px; border-radius:24px; background:#e6efe3; padding:24px; text-align:center }
 .totals strong { display:block; font-size:28px }
-.login-card { max-width:465px; margin:2rem auto; padding:32px }
-.login-card:before { content:""; display:block; margin:0 auto 16px; width:52px; height:52px; background:url('../art/paw.svg') }
 .table { --bs-table-color:var(--ink) }
 .card-header { padding:18px; gap:12px; flex-wrap:wrap }
 .site-footer { background:var(--ink); color:white; margin-top:48px; padding:28px }
@@ -122,7 +120,6 @@ h1,h2,h3,.navbar-brand { font-weight:750; letter-spacing:-.035em }
     .filters :is(input,select) { font-size:14px }
     .totals { grid-template-columns:1fr 1fr }
     .bio p { min-height:0 }
-    .login-card { padding:22px; margin:0 auto }
     .container { padding-inline:18px }
 }
 @media(prefers-reduced-motion:reduce) {
