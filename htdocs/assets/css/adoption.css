@@ -1,0 +1,111 @@
+.adoption { max-width:1120px; margin:8px auto; overflow-wrap:anywhere }
+.adoption h1 { font:bold clamp(32px,4vw,48px)/1.12 Georgia,serif; margin:0; letter-spacing:-.04em }
+.adoption h2 { font-size:23px; margin:0 0 10px }
+.adoption p { color:#52685e; line-height:1.65; margin:6px 0 16px }
+.adoption .badge-soft { font-size:14px; padding:6px 14px }
+.adoption-title,.requests-head,.request-actions {
+    display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; align-items:center
+}
+.back-pets { font-weight:600; text-decoration:none; display:inline-block; margin-bottom:20px }
+.pet-layout { display:grid; grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr); align-items:start; gap:28px }
+.pet-location,.pet-story,.request,.profile-box,.adoption-empty {
+    background:white; border:1px solid var(--line); box-shadow:0 6px 18px #29473709;
+    border-radius:24px; overflow:hidden
+}
+.pet-location > div { display:flex; align-items:center; gap:16px; padding:22px }
+.pet-location p { font-size:14px; margin:2px 0 0 }
+.pet-story { padding:clamp(20px,3vw,36px) }
+.pet-facts { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:24px 0 }
+.pet-facts div { background:#fff0cf; padding:14px 10px; text-align:center; border-radius:15px }
+.pet-facts div:nth-child(2) { background:#e4f1e5 }
+.pet-facts div:nth-child(3) { background:#ffebe2 }
+.pet-facts div:nth-child(4) { background:#efebf9 }
+.pet-facts dt { font-size:12px; color:#51645b; font-weight:500 }
+.pet-facts dd { font-weight:650; margin:3px 0 0 }
+.temperament,.request-tabs,.request-track { display:flex; flex-wrap:wrap; align-items:center; gap:8px }
+.temperament span { background:#eff4ea; border-radius:18px; font-size:14px; padding:6px 13px }
+.pet-story .health-note { font-size:14px; margin:16px 0 0 }
+.pet-story hr { margin:24px 0; border-color:#91a396 }
+.pet-story .alert { margin:16px 0 0; border-radius:15px }
+.pet-story h2 + .btn,.adoption-form { margin-top:10px }
+.adoption-form label,.profile-box label { font-size:14px; font-weight:600 }
+.adoption-form .btn { width:100% }
+.requests-head { background:#ffedca url('../art/flutter.svg') 72% center/110px no-repeat; padding:30px; border-radius:24px }
+.requests-head p { margin-bottom:0 }
+.request-tabs { margin:22px 0 }
+.request-tabs a {
+    font-size:14px; font-weight:600; text-decoration:none; border-radius:24px;
+    border:1px solid var(--line); padding:9px 16px; background:white
+}
+.request-tabs a:hover { border-color:var(--leaf) }
+.request-tabs [aria-current] { color:white; background:var(--leaf) }
+.request-tabs span { margin-left:6px; font-weight:400 }
+.request { display:grid; grid-template-columns:200px minmax(0,1fr); align-items:center; gap:26px; padding:20px 28px 20px 20px; margin:14px 0 }
+.request-art img { border-radius:17px }
+.request-main h2 { margin:0 }
+.request-main h2 a { color:var(--ink); text-decoration:none }
+.request-main h2 a:hover { text-decoration:underline }
+.request-track { margin:12px 0; font-size:14px; color:#50685b }
+.request-track span::before { content:""; display:inline-block; width:9px; height:9px; border-radius:50%; background:#539477; margin-right:7px }
+.request-track span + span::before { background:#e69453 }
+
+.request-track span:first-child::after { content:""; display:inline-block; vertical-align:middle; width:32px; border-top:2px dotted #c6cbba; margin-left:9px }
+.request-actions { padding-top:12px; border-top:1px dashed #d9e2da; font-size:14px }
+.request-actions details { flex:1; min-width:140px }
+.request-actions summary { font-weight:600 }
+.request-actions p { margin:6px 0 0 }
+.request-main .review-note { font-size:14px; background:#faf7f0; padding:8px 14px; border-radius:12px }
+.profile-box { margin-top:24px; padding:22px 26px }
+.profile-box summary { font-size:20px; font-weight:650 }
+.adoption-empty { text-align:center; padding:32px }
+.adoption-empty img { margin-bottom:16px }
+@media(max-width:991px) {
+    .pet-layout { grid-template-columns:minmax(0,1fr); gap:16px }
+    .pet-location { max-width:560px; width:100%; margin:auto }
+    .requests-head { background-image:none }
+    .request { grid-template-columns:150px minmax(0,1fr); gap:16px }
+    .request-track span:first-child::after { display:none }
+}
+@media(max-width:767px) {
+    .request { display:block; padding:18px }
+    .request-art { float:left; width:70px; margin:0 12px 12px 0 }
+    .request-art img { aspect-ratio:1; border-radius:50% }
+    .request-main .adoption-title { min-height:70px; gap:4px }
+    .request-track { clear:both; flex-direction:column; align-items:flex-start; gap:5px }
+    .request-track span { font-size:13px }
+    .requests-head { padding:22px }
+    .request-tabs a { padding:7px 10px; font-size:13px }
+    .request-tabs { margin:16px 0 }
+    .pet-facts { grid-template-columns:repeat(2,minmax(0,1fr)) }
+    .profile-box { padding:18px }
+}
+
+.homecoming {
+    background:#dff2e7 url('../art/flutter.svg') right 12px top 10px / 74px no-repeat;
+    border-radius:20px; padding:22px; margin-top:22px;
+}
+.homecoming h2 {font:700 26px/1.2 Georgia,serif; padding-right:60px}
+.homecoming a {font-size:14px; font-weight:600; color:#16563f}
+.profile-box {scroll-margin-top:18px}
+.profile-box summary {font:700 24px Georgia,serif}
+.profile-form fieldset {margin-top:18px; padding:16px 20px 20px; background:#fff6e4; border-radius:18px}
+.profile-form fieldset:nth-of-type(2) {background:#eef7f0}
+.profile-form fieldset:nth-of-type(3) {background:#fff0e9}
+.profile-form legend {float:none; width:auto; margin:0 0 8px; font-weight:650; font-size:18px}
+.profile-form legend img {width:44px; margin-right:10px; vertical-align:middle}
+.profile-form label {font-size:14px; font-weight:600}
+.profile-form label small {color:#637066; font-weight:400; margin-left:6px}
+.profile-form .form-control,.profile-form .form-select {border-radius:12px; min-width:0; min-height:44px; border-color:#dce4d9}
+.profile-form .form-check {margin-bottom:10px}
+.profile-form .alert {margin-top:14px}
+@media(max-width:767px) {
+    .profile-form fieldset {padding:12px; margin-top:14px}
+    .profile-form .row {--bs-gutter-x:10px; --bs-gutter-y:10px}
+    .profile-form .btn {width:100%}
+    .profile-form .form-select,.profile-form .form-control {font-size:14px; padding-left:8px}
+    .profile-form .form-check {margin:4px 0}
+    .profile-box summary {font-size:21px}
+}
+@media(max-width:420px) {
+    .profile-form fieldset:first-of-type .col-6 {width:100%}
+}

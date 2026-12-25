@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../includes/db.php';
 require_admin();
+require_once __DIR__ . '/../includes/portrait.php';
 
 // ---------- Review actions ----------
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['review'])) {
@@ -9,37 +10,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['review'])) {
     $comment = trim($_POST['comment'] ?? '');
 
     try {
+        $stmt = get_pdo()->prepare('CALL sp_review_application(?, ?, ?, ?)');
+        $stmt->execute([$appId, $_SESSION['user_id'], $action, $comment]);
+        $stmt->closeCursor();
         if ($action === 'approve') {
-            $stmt = get_pdo()->prepare('CALL sp_approve_application(?, ?, ?)');
-            $stmt->execute([$appId, $_SESSION['user_id'], $comment]);
             audit('approve_application', 'adoption_applications', $appId, 'Approved application #' . $appId);
-            flash("Application #$appId approved. The pet is now marked as adopted.");
+            flash("Application #$appId approved. The pet is adopted and any other pending applications have been closed.");
         } else {
-            $stmt = get_pdo()->prepare(
-                "UPDATE adoption_applications
-                    SET status='rejected', reviewed_by=?, review_comment=?, reviewed_at=NOW()
-                  WHERE application_id=?"
-            );
-            $stmt->execute([$_SESSION['user_id'], $comment, $appId]);
             audit('reject_application', 'adoption_applications', $appId, 'Rejected application #' . $appId);
             flash("Application #$appId rejected.");
         }
     } catch (PDOException $ex) {
-        flash('Action failed: ' . $ex->getMessage(), 'danger');
+        flash($ex->getCode() === '45000' ? $ex->errorInfo[2]
+            : 'Review could not be saved. Refresh the list and try again.', 'danger');
     }
     redirect('admin/applications.php');
 }
 
-$filter = $_GET['status'] ?? 'pending';
+$tabs = ['pending'=>'Pending', 'approved'=>'Approved', 'rejected'=>'Rejected', 'withdrawn'=>'Withdrawn', 'all'=>'All'];
+$filter = in_array($_GET['status'] ?? null, array_keys($tabs), true) ? $_GET['status'] : 'pending';
+$counts = get_pdo()->query('SELECT status, COUNT(*) FROM adoption_applications GROUP BY status')->fetchAll(PDO::FETCH_KEY_PAIR);
+$counts['all'] = array_sum($counts);
 $sql = 'SELECT a.application_id, a.status, a.motivation, a.submitted_at, a.review_comment,
                a.living_area,
                u.username, u.full_name, u.status AS user_status,
-               p.pet_id, p.nickname,
+               p.pet_id, p.nickname, p.photo_url, c.category_name, b.breed_name, p.status AS pet_status,
+               (SELECT COUNT(*) FROM adoption_applications other_app
+                WHERE other_app.pet_id=a.pet_id AND other_app.status=\'pending\'
+                  AND other_app.application_id<>a.application_id) AS other_pending,
                pr.gender, pr.birth_date, pr.province, pr.city, pr.district, pr.phone,
                pr.occupation, pr.housing_type, pr.has_other_pets
         FROM adoption_applications a
         JOIN users u ON u.user_id = a.user_id
         JOIN pets p  ON p.pet_id = a.pet_id
+        LEFT JOIN breeds b ON b.breed_id = p.breed_id
+        LEFT JOIN pet_categories c ON c.category_id = b.category_id
         LEFT JOIN user_profiles pr ON pr.user_id = a.user_id';
 $params = [];
 if ($filter !== 'all') {
@@ -51,75 +56,104 @@ $stmt = get_pdo()->prepare($sql);
 $stmt->execute($params);
 $apps = $stmt->fetchAll();
 
+$reviewPage = true;
 $pageTitle = 'Review Applications';
 require __DIR__ . '/../includes/header.php';
 ?>
-<h2 class="mb-3">Review Adoption Applications</h2>
-
-<ul class="nav nav-pills mb-3">
-    <?php foreach (['pending' => 'Pending', 'approved' => 'Approved', 'rejected' => 'Rejected', 'all' => 'All'] as $k => $label): ?>
-        <li class="nav-item">
-            <a class="nav-link <?= $filter === $k ? 'active' : '' ?>"
-               style="<?= $filter === $k ? 'background:#e07a5f;' : '' ?>"
-               href="<?= e(app_url('admin/applications.php?status=' . $k)) ?>"><?= $label ?></a>
-        </li>
-    <?php endforeach; ?>
-</ul>
-
-<?php if (!$apps): ?>
-    <div class="alert alert-info">No applications in this category.</div>
-<?php endif; ?>
-
-<?php foreach ($apps as $a): ?>
-    <div class="card mb-3 border-0 shadow-sm">
-        <div class="card-body">
-            <div class="d-flex justify-content-between">
-                <h5 class="card-title mb-1">
-                    Application #<?= (int)$a['application_id'] ?> — <?= e($a['nickname']) ?>
-                    <span class="badge-soft bg-<?= e($a['status']) ?> ms-2"><?= e(ucfirst($a['status'])) ?></span>
-                </h5>
-                <span class="small text-muted">Submitted <?= e($a['submitted_at']) ?></span>
+<section class="reviews">
+    <header class="review-banner">
+        <h1>Adoption reviews</h1>
+        <p>Get to know each applicant and find a home for every pet.</p>
+    </header>
+    <nav class="review-tabs" aria-label="Application status">
+        <?php foreach ($tabs as $key => $label): ?>
+            <a href="<?= e(app_url('admin/applications.php?status=' . $key)) ?>" <?= $filter === $key ? 'aria-current="page"' : '' ?>>
+                <?= $label ?> <small><?= (int)($counts[$key] ?? 0) ?></small>
+            </a>
+        <?php endforeach; ?>
+    </nav>
+    <?php if (!$apps): ?>
+        <div class="review-empty">
+            <img src="<?= e(app_url('assets/art/peek-6.svg')) ?>" alt="" width="96">
+            <h2><?= $filter === 'pending' ? 'All caught up!' : 'No applications here yet' ?></h2>
+            <a href="?status=all">View all applications</a>
+        </div>
+    <?php endif; ?>
+    <?php foreach ($apps as $a):
+        $id = (int)$a['application_id'];
+        $address = implode(', ', array_filter([$a['district'], $a['city'], $a['province']]));
+        $facts = [
+            'Living area' => $a['living_area'],
+            'Housing' => ucfirst(str_replace('_', ' ', $a['housing_type'] ?? '')),
+            'Other pets' => $a['has_other_pets'] === null ? null : ($a['has_other_pets'] ? 'Yes' : 'No'),
+            'Occupation' => $a['occupation'],
+            'Phone' => $a['phone'],
+            'Date of birth' => $a['birth_date'],
+            'Gender' => ucfirst($a['gender'] ?? ''),
+            'Address' => $address,
+        ];
+    ?>
+    <article class="review-card" id="application-<?= $id ?>">
+        <header class="review-meta">
+            <strong>Application #<?= $id ?></strong>
+            <span class="badge-soft bg-<?= e($a['status']) ?>"><?= e($tabs[$a['status']]) ?></span>
+            <span class="review-time">Submitted <?= e(date('M j, Y · H:i', strtotime($a['submitted_at']))) ?></span>
+        </header>
+        <div class="review-body">
+            <div class="review-pet">
+                <?php portrait($a); ?>
+                <div>
+                    <h2><?= e($a['nickname']) ?></h2>
+                    <?= e($a['breed_name'] ?: ($a['category_name'] ?: '')) ?>
+                    <?php if ($a['pet_status'] !== 'removed'): ?>
+                        <a href="<?= e(app_url('pet_detail.php?id=' . (int)$a['pet_id'])) ?>">View pet profile →</a>
+                    <?php endif; ?>
+                </div>
             </div>
-            <div class="row small mb-2">
-                <div class="col-md-6">
-                    <strong>Applicant:</strong> <?= e($a['full_name']) ?> (<?= e($a['username']) ?>)
-                    <span class="badge-soft bg-<?= e($a['user_status']) ?>"><?= e(ucfirst($a['user_status'])) ?></span>
+            <div class="review-info">
+                <div class="review-person">
+                    <h2><?= e($a['full_name'] ?: $a['username']) ?></h2>
+                    <span>@<?= e($a['username']) ?></span>
+                    <span class="badge-soft bg-<?= e($a['user_status']) ?>">Account: <?= e(ucfirst($a['user_status'])) ?></span>
                 </div>
-                <div class="col-md-6">
-                    <strong>Living area:</strong> <?= e($a['living_area'] ?: '—') ?>
-                </div>
-                <div class="col-md-12 mt-1">
-                    <strong>Profile:</strong>
-                    gender <?= e($a['gender'] ?? '—') ?>,
-                    born <?= e($a['birth_date'] ?? '—') ?>,
-                    <?= e(trim(($a['province'] ?? '') . ' ' . ($a['city'] ?? '') . ' ' . ($a['district'] ?? '')) ?: '—') ?>,
-                    phone <?= e($a['phone'] ?? '—') ?>,
-                    <?= e($a['occupation'] ?? '—') ?>,
-                    housing <?= e($a['housing_type'] ?? '—') ?>,
-                    other pets: <?= !empty($a['has_other_pets']) ? 'yes' : 'no' ?>
+                <dl>
+                    <?php foreach ($facts as $label => $value): ?>
+                        <div><dt><?= $label ?></dt><dd><?= e($value ?: '—') ?></dd></div>
+                    <?php endforeach; ?>
+                </dl>
+                <div class="review-message">
+                    <strong>Why I want to adopt <?= e($a['nickname']) ?></strong>
+                    <p><?= e($a['motivation'] ?: '—') ?></p>
                 </div>
             </div>
-            <p class="mb-2"><strong>Motivation:</strong> <?= e($a['motivation']) ?></p>
-
-            <?php if ($a['status'] === 'pending' && $a['user_status'] === 'active'): ?>
-                <form method="post" class="row g-2 align-items-end">
+        </div>
+        <footer class="review-actions">
+            <?php if ($a['status'] === 'pending'):
+                $canApprove = $a['user_status'] === 'active' && in_array($a['pet_status'], ['available','pending'], true);
+            ?>
+                <?php if (!$canApprove): ?>
+                    <p class="text-danger">Approval unavailable. <?= $a['user_status'] !== 'active' ? 'The applicant’s account is frozen.' : 'Pet status: ' . e($a['pet_status']) . '.' ?></p>
+                <?php elseif ($a['other_pending']): ?>
+                    <p class="alert alert-warning">Approving this request will close <?= (int)$a['other_pending'] ?> other pending <?= (int)$a['other_pending'] === 1 ? 'application' : 'applications' ?> for this pet.</p>
+                <?php endif; ?>
+                <form method="post" class="review-form">
                     <input type="hidden" name="review" value="1">
                     <input type="hidden" name="application_id" value="<?= (int)$a['application_id'] ?>">
-                    <div class="col-md-7">
-                        <label class="form-label small mb-1">Review comment</label>
-                        <input class="form-control" name="comment" placeholder="Optional note to the applicant">
+                    <div class="review-note">
+                        <label for="comment-<?= $id ?>">Review comment</label>
+                        <input id="comment-<?= $id ?>" class="form-control" name="comment" maxlength="500" placeholder="Optional note to the applicant">
                     </div>
-                    <div class="col-md-5">
-                        <button class="btn btn-brand" name="decision" value="approve" onclick="return confirm('Approve and mark pet as adopted?');">Approve</button>
+                    <div class="review-buttons">
+                        <button class="btn btn-brand" name="decision" value="approve" <?= $canApprove ? '' : 'disabled' ?>
+                                onclick="return confirm('Approve this adoption and close all other pending applications for this pet?');">Approve</button>
                         <button class="btn btn-outline-danger" name="decision" value="reject" onclick="return confirm('Reject this application?');">Reject</button>
                     </div>
                 </form>
-            <?php elseif ($a['status'] !== 'pending'): ?>
-                <p class="small text-muted mb-0"><strong>Review comment:</strong> <?= e($a['review_comment'] ?? '—') ?></p>
             <?php else: ?>
-                <div class="alert alert-warning py-1 px-2 small mb-0">Applicant account is <?= e($a['user_status']) ?> — cannot be approved.</div>
+                <p class="small text-muted mb-0"><strong>Review comment:</strong> <?= e($a['review_comment'] ?? '—') ?></p>
             <?php endif; ?>
-        </div>
-    </div>
-<?php endforeach; ?>
+        </footer>
+    </article>
+    <?php endforeach; ?>
+</section>
 <?php require __DIR__ . '/../includes/footer.php'; ?>

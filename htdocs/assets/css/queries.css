@@ -1,0 +1,75 @@
+.query-book { --muted:#566e65; font-variant-numeric:tabular-nums }
+.qb-heading {
+    display:flex; justify-content:space-between; align-items:center;
+    position:relative; overflow:hidden; border-radius:24px; margin-bottom:22px;
+    background:linear-gradient(110deg,#ffedc6,#ffefd6); padding:22px 32px;
+}
+.qb-heading h1 { font:bold 40px/1.1 Georgia,serif; letter-spacing:-.04em; margin:0 0 6px }
+.query-book p { color:var(--muted); margin:0; font-size:15px }
+.qb-heading img { width:168px; position:absolute; right:36px; bottom:-20px; transform:rotate(7deg) }
+.qb-heading::after { content:'✦'; color:#df874b; font-size:31px; position:absolute; right:196px; top:34px }
+.qb-layout { display:grid; grid-template-columns:272px minmax(0,1fr); gap:22px; align-items:start }
+.qb-nav,.qb-example {
+    background:white; border:1px solid var(--line); border-radius:22px;
+    box-shadow:0 4px 14px #253d3308; padding:28px;
+}
+.qb-nav { padding:22px 14px 16px; display:grid; gap:5px; position:sticky; top:16px }
+.qb-nav strong { padding:0 12px 11px; font-size:18px; letter-spacing:-.025em }
+.query-book a { text-decoration:none; font-weight:600; font-size:14px }
+.query-book a:hover { text-decoration:underline }
+.qb-nav a { display:flex; align-items:center; gap:12px; padding:9px 12px; border-radius:13px; color:#36584d }
+.qb-nav span { border-radius:9px; background:#eff4ec; font-size:12px; padding:5px 7px }
+.qb-nav a:hover,.qb-variants a:hover { background:#edf4ed; text-decoration:none }
+.qb-nav [aria-current],.qb-nav [aria-current]:hover { background:var(--leaf); color:white }
+.qb-nav [aria-current] span { color:#684322; background:#ffe3a5 }
+.qb-picker { display:none }
+.qb-tools,.qb-results,.qb-code > div,.qb-pages {
+    display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+}
+.qb-tools span { font-size:13px; font-weight:600; color:var(--muted) }
+.qb-tools a + a { margin-left:20px }
+.qb-example h2 { font-size:clamp(22px,2vw,28px); margin:13px 0 6px }
+.qb-variants { display:flex; gap:8px; flex-wrap:wrap; margin-top:16px }
+.qb-variants a { border:1px solid var(--line); padding:6px 14px; border-radius:24px }
+.qb-variants a[aria-current] { background:#e1f1e3; border-color:#bcdcc7 }
+.qb-code { background:#173b34; border-radius:16px; margin-top:20px; color:#f4faf6 }
+.qb-code > div { border-bottom:1px solid #ffffff26; padding:9px 20px; color:#cae6da; font:600 13px var(--bs-font-monospace) }
+.qb-code button { color:white; font:600 13px var(--bs-body-font-family); background:#ffffff10; padding:5px 12px; border:1px solid #ffffff42; border-radius:9px }
+.qb-code button:hover { background:#ffffff26 }
+.qb-code pre { padding:17px 20px; margin:0; font-size:15px; line-height:1.65; white-space:pre-wrap; overflow-wrap:anywhere }
+.qb-code .keyword { color:#ffca8c; font-weight:bold }
+.qb-code .literal { color:#aff1c3 }
+.qb-code .function { color:#a3e6fb }
+.qb-code .number { color:#fbc3d4 }
+.qb-results { margin:24px 0 12px }
+.qb-results h3 { margin:0; font-size:20px }
+.qb-results span { background:#e6f2e5; color:var(--leaf); padding:4px 10px; border-radius:20px; font-size:12px; vertical-align:middle; margin-left:6px; letter-spacing:0 }
+.qb-table { border-radius:14px; border:1px solid var(--line); overflow:auto }
+.qb-table table { width:100%; font-size:14px; white-space:nowrap }
+.qb-table th,.qb-table td { padding:11px 16px; border-bottom:1px solid #ebeee7 }
+.qb-table th { color:#38584b; background:#eff4ec; font:600 13px var(--bs-font-monospace) }
+.qb-table tr:last-child td { border:0 }
+.qb-table tr:nth-child(even) { background:#fcfcf8 }
+.qb-table tr:hover { background:#fff5df }
+.qb-table em { color:var(--muted) }
+.qb-pages { margin-top:14px; font-size:14px }
+@media(max-width:991px) {
+    .qb-layout { grid-template-columns:minmax(0,1fr); gap:14px }
+    .qb-nav { display:none }
+    .qb-picker { display:block; min-width:0 }
+}
+@media(max-width:575px) {
+    .qb-heading { padding:18px; margin-bottom:14px }
+    .qb-heading h1 { font-size:30px }
+    .qb-heading p { font-size:13px; max-width:65% }
+    .qb-heading img { width:33%; right:2px; bottom:-7px }
+    .qb-heading::after { display:none }
+    .qb-example { padding:16px }
+    .qb-example h2 { font-size:21px }
+    .qb-code pre { font-size:13px; padding:12px }
+    .qb-code > div { padding:8px 12px }
+    .qb-table th,.qb-table td { padding:10px }
+    .qb-tools a + a { margin-left:10px }
+    .qb-tools span,.query-book a { font-size:12px }
+    .qb-variants a { padding:6px 9px }
+}

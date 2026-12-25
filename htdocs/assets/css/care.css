@@ -1,0 +1,97 @@
+.care {color:#193f36; overflow-wrap:anywhere}
+.care h1,.care h2,.care h3 {font-family:Georgia,serif; font-weight:700; color:#153f34; margin:0}
+.care h1 {font-size:clamp(2rem,4vw,2.65rem)}
+.care h2 {font-size:1.65rem}
+.care h3 {font-size:1.35rem}
+.care a:not(.btn) {text-decoration:none; color:#17604b; font-weight:600}
+.care a:not(.btn):hover {text-decoration:underline}
+.care-banner,.care-profile {border-radius:28px; padding:28px 34px}
+.care-banner {background:#ffefcf url(../art/garden.svg) right bottom / auto 100% no-repeat}
+.care-banner.care-mint {background-color:#daefe5; background-image:url(../art/meadow.svg); background-position:right bottom}
+.care-banner p,.care-profile p {margin:6px 0 10px; color:#435f55}
+.care-tools,.care-tools div,.care-pet,.care-profile,.care-history li div {display:flex; align-items:center; gap:12px}
+.care-tools {justify-content:space-between; flex-wrap:wrap; margin:22px 0}
+.care-tools div {gap:7px; flex-wrap:wrap}
+.care-tools button,.care-empty button {border:1px solid #e1e6da; background:white; border-radius:24px; color:#305845; padding:9px 16px; font-weight:600; font-size:15px}
+.care-tools button:hover {border-color:#17604b}
+.care-tools [aria-pressed=true] {background:#17604b; color:white; border-color:#17604b}
+.care-tools small {margin-left:4px; opacity:.85}
+.care .form-control,.care .form-select {border-radius:13px; border-color:#dae3db; padding-block:10px; font-size:15px}
+.care .care-tools input {width:290px; border-radius:24px; padding-left:18px}
+.care-panel {background:white; padding:24px; border:1px solid #e7e7dc; border-radius:24px; box-shadow:0 8px 25px #754a1510; min-width:0}
+.care-directory {display:grid; gap:18px}
+.care-entry {display:grid; grid-template-columns:1.4fr 1fr 1fr auto; gap:18px; align-items:center; font-size:15px; color:#526b61}
+.care-entry small,.care-profile small,.care-history small {display:block; color:#63756d; font-size:14px}
+.care-pet {gap:18px; font-size:14px}
+.care-pet .portrait {width:114px; height:94px; border-radius:18px}
+.care-pet h2 {margin:2px 0}
+.care-family strong {display:block; color:#193f36; font-size:18px; margin:3px 0}
+.care-last small {margin-top:9px}
+.care .badge-soft {display:inline-block; font-size:14px}
+.care-notes {grid-column:1 / -1; background:#fff7e8; color:#614b37; border-radius:14px; padding:12px 16px; white-space:pre-line}
+.care-notes strong {margin-right:10px}
+.care-picker {grid-template-columns:repeat(2,minmax(0,1fr))}
+.care-picker .care-entry {grid-template-columns:1fr auto}
+.care-picker .care-entry .btn {justify-self:end}
+.care-picker .care-last {border-top:1px solid #eeeee5; padding-top:15px}
+.care-empty {text-align:center; margin-top:20px; color:#557062}
+.care-empty h2,.care-empty h3 {margin:10px 0}
+.care-profile {margin:16px 0 22px; gap:24px; background:#dff1e6}
+.care-profile h1 {font-size:clamp(1.8rem,3vw,2.3rem)}
+.care-profile p {margin-bottom:0}
+.care-profile .portrait {width:156px; height:112px; border-radius:20px; border:4px solid white}
+.care-profile form {margin-left:auto; width:30%; flex:none}
+.care label {font-weight:600; font-size:14px; margin-bottom:6px}
+.care-work {display:grid; grid-template-columns:2fr 3fr; gap:22px; align-items:start}
+.care-work h2 {margin-bottom:20px}
+.care-history h2 span {font:600 15px system-ui; background:#e4f1e7; border-radius:20px; padding:4px 10px; vertical-align:middle}
+.care-history ol {list-style:none; margin:0 0 0 7px; padding:0 0 0 24px; border-left:2px dashed #bad8c7}
+.care-history li {position:relative; background:#faf9f2; padding:18px; border-radius:16px}
+.care-history li + li {margin-top:16px}
+.care-history li::before {content:""; position:absolute; left:-34px; top:24px; width:18px; height:18px; background:#e8815c; border-radius:50%; border:4px solid #ffebcc}
+.care-history li div {flex-wrap:wrap; color:#547166; gap:8px 14px}
+.care-history li strong {font-size:18px; color:#183e34}
+.care-history li .badge-soft {margin-left:auto}
+.care-history li p {white-space:pre-line; margin:10px 0}
+@media(max-width:1199px){
+    .care-picker .care-entry {grid-template-columns:1fr 1fr}
+    .care-picker .care-pet {grid-column:1 / -1}
+    .care-picker .care-last {padding:0; border:0}
+    .care-picker .care-entry .btn {grid-column:1 / -1; justify-self:stretch}
+}
+@media(max-width:991px){
+    .care-banner {background-size:270px auto}
+    .care-banner p {max-width:335px}
+    .care-entry {grid-template-columns:1fr 1fr}
+    .care-pet .portrait {width:90px; height:78px}
+    .care-profile {flex-wrap:wrap}
+    .care-profile form {width:100%}
+    .care-work {grid-template-columns:1fr 1.2fr}
+}
+@media(max-width:767px){
+    .care-banner {padding:20px; background-size:190px auto; min-height:156px}
+    .care-banner.care-mint {background-position:right bottom}
+    .care-banner p {display:none}
+    .care-banner h1 {font-size:28px; margin-bottom:16px}
+    .care-banner a {font-size:14px}
+    .care-tools {margin:16px 0}
+    .care-tools button {font-size:13px; padding:8px 10px}
+    .care .care-tools input {width:100%}
+    .care-picker,.care-work {grid-template-columns:1fr}
+    .care-panel,.care-profile {padding:18px}
+    .care-pet,.care-entry .btn {grid-column:1 / -1}
+    .care-entry {gap:16px 10px}
+    .care-entry .btn {order:1}
+    .care-profile {gap:14px; display:grid; grid-template-columns:26% 1fr}
+    .care-profile form {grid-column:1 / -1}
+    .care-profile .portrait {width:100%; height:84px}
+    .care-profile h1 {font-size:23px}
+    .care-profile p {font-size:14px}
+    .care-history ol {padding-left:16px}
+    .care-history li::before {left:-26px}
+    .care-history li {padding:14px}
+}
+@media(max-width:390px){
+    .care-banner {background-size:155px auto}
+    .care-banner.care-mint {background-size:150px auto}
+}

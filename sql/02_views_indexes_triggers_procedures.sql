@@ -25,7 +25,7 @@ SELECT
     b.breed_name,
     s.name AS shelter_name,
     s.city AS shelter_city,
-    TIMESTAMPDIFF(MONTH, p.birth_date, CURDATE()) AS age_months_calc
+    COALESCE(TIMESTAMPDIFF(MONTH, p.birth_date, CURDATE()), p.age_months) AS age_months_calc
 FROM pets p
 LEFT JOIN breeds b          ON b.breed_id = p.breed_id
 LEFT JOIN pet_categories c  ON c.category_id = b.category_id
@@ -53,14 +53,7 @@ JOIN pets p  ON p.pet_id = a.pet_id
 LEFT JOIN users r ON r.user_id = a.reviewed_by;
 
 -- ---------------------------------------------------------------------
--- 2. INDEXES (on non-PK / non-FK columns where useful)
--- ---------------------------------------------------------------------
-CREATE INDEX idx_users_created      ON users (created_at);
-CREATE INDEX idx_pets_intake        ON pets (intake_date);
-CREATE INDEX idx_pets_nickname      ON pets (nickname);
-CREATE INDEX idx_visits_date        ON follow_up_visits (visit_date);
-
--- ---------------------------------------------------------------------
+-- Extra indexes are created in 01 so this file can also upgrade existing databases.
 -- 3. TRIGGERS
 -- ---------------------------------------------------------------------
 
@@ -80,14 +73,11 @@ BEGIN
         VALUES
             (NEW.application_id, OLD.status, NEW.status, NEW.reviewed_by, 'Application approved');
     ELSEIF NEW.status = 'rejected' AND OLD.status <> 'rejected' THEN
-        UPDATE pets
-           SET status = 'available'
-         WHERE pet_id = NEW.pet_id
-           AND status = 'pending';
+        -- A single rejection must not reopen a reserved pet with other applicants.
         INSERT INTO application_status_history
             (application_id, old_status, new_status, changed_by, change_note)
         VALUES
-            (NEW.application_id, OLD.status, NEW.status, NEW.reviewed_by, 'Application rejected');
+            (NEW.application_id, OLD.status, NEW.status, NEW.reviewed_by, LEFT(COALESCE(NULLIF(NEW.review_comment, ''), 'Application rejected'), 255));
     END IF;
 END//
 DELIMITER ;
@@ -163,7 +153,8 @@ DROP FUNCTION IF EXISTS fn_age_months;
 DELIMITER //
 CREATE FUNCTION fn_age_months(p_birth_date DATE)
 RETURNS INT
-DETERMINISTIC
+NOT DETERMINISTIC
+NO SQL
 BEGIN
     RETURN TIMESTAMPDIFF(MONTH, p_birth_date, CURDATE());
 END//
@@ -201,8 +192,21 @@ BEGIN
     DECLARE v_user_status VARCHAR(20);
     DECLARE v_pet_status  VARCHAR(20);
 
-    SELECT status INTO v_user_status FROM users WHERE user_id = p_user_id;
-    SELECT status INTO v_pet_status  FROM pets  WHERE pet_id  = p_pet_id;
+    DECLARE EXIT HANDLER FOR 1062
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'You already have a pending application for this pet.';
+    END;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+    -- Use the same first lock for submissions and reviews, including stale forms.
+    SELECT status INTO v_pet_status FROM pets WHERE pet_id = p_pet_id FOR UPDATE;
+    SELECT status INTO v_user_status FROM users WHERE user_id = p_user_id FOR UPDATE;
 
     IF v_user_status IS NULL THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'User does not exist';
@@ -210,7 +214,9 @@ BEGIN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Your account is frozen';
     ELSEIF v_pet_status IS NULL THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Pet does not exist';
-    ELSEIF v_pet_status <> 'available' THEN
+    ELSEIF v_pet_status <> 'available' OR EXISTS (
+        SELECT 1 FROM adoption_records WHERE pet_id = p_pet_id
+    ) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Pet is not available for adoption';
     ELSE
         INSERT INTO adoption_applications
@@ -219,40 +225,134 @@ BEGIN
             (p_user_id, p_pet_id, p_motivation, p_living_area, 'pending');
         SET p_new_app_id = LAST_INSERT_ID();
     END IF;
+    COMMIT;
 END//
 DELIMITER ;
 
--- 5.2 Approve an application -> creates the adoption record
+-- 5.2 Lock the pet before its application. All decisions for a pet serialize here.
+DROP PROCEDURE IF EXISTS sp_review_application;
+DELIMITER //
+CREATE PROCEDURE sp_review_application(
+    IN p_application_id INT UNSIGNED,
+    IN p_reviewer_id INT UNSIGNED,
+    IN p_decision VARCHAR(16),
+    IN p_comment VARCHAR(500)
+)
+BEGIN
+    DECLARE v_pet_id INT UNSIGNED;
+    DECLARE v_user_id INT UNSIGNED;
+    DECLARE v_pet_status, v_status, v_user_status, v_reviewer VARCHAR(20);
+    DECLARE v_other INT UNSIGNED;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+    SELECT pet_id INTO v_pet_id FROM adoption_applications WHERE application_id = p_application_id;
+    SELECT status INTO v_pet_status FROM pets WHERE pet_id = v_pet_id FOR UPDATE;
+    SELECT user_id, status INTO v_user_id, v_status FROM adoption_applications
+        WHERE application_id = p_application_id AND pet_id = v_pet_id FOR UPDATE;
+    IF v_status IS NULL OR v_status <> 'pending' THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'This application is no longer pending. Refresh the list.';
+    END IF;
+    IF p_decision IS NULL OR p_decision NOT IN ('approve','reject') THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Please choose a valid review decision.';
+    END IF;
+    SELECT role INTO v_reviewer FROM users WHERE user_id = p_reviewer_id AND status = 'active' LOCK IN SHARE MODE;
+    IF v_reviewer IS NULL OR v_reviewer <> 'admin' THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'An active administrator is required.';
+    END IF;
+
+    IF p_decision = 'approve' THEN
+        SELECT status INTO v_user_status FROM users WHERE user_id = v_user_id FOR UPDATE;
+        IF v_user_status IS NULL OR v_user_status <> 'active' THEN
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'The applicant account is not active.';
+        END IF;
+        IF v_pet_status IS NULL OR v_pet_status NOT IN ('available','pending') THEN
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'This pet is no longer open for adoption.';
+        END IF;
+        UPDATE adoption_applications SET status='approved', reviewed_by=p_reviewer_id,
+            reviewed_at=NOW(), review_comment=p_comment WHERE application_id=p_application_id;
+
+        -- The existing record trigger marks the pet adopted. A conflict rolls back everything.
+        INSERT INTO adoption_records (application_id, pet_id, adopter_id, adoption_date, notes)
+            VALUES (p_application_id, v_pet_id, v_user_id, CURDATE(), p_comment);
+
+        UPDATE adoption_applications SET status='rejected', reviewed_by=p_reviewer_id,
+            reviewed_at=NOW(), review_comment='This pet was adopted by another applicant.'
+            WHERE pet_id=v_pet_id AND status='pending';
+    ELSE
+        UPDATE adoption_applications SET status='rejected', reviewed_by=p_reviewer_id,
+            reviewed_at=NOW(), review_comment=p_comment WHERE application_id=p_application_id;
+        IF v_pet_status = 'pending' THEN
+            SELECT application_id INTO v_other FROM adoption_applications
+                WHERE pet_id=v_pet_id AND status='pending' LIMIT 1 FOR UPDATE;
+            IF v_other IS NULL THEN
+                UPDATE pets SET status='available' WHERE pet_id=v_pet_id;
+            END IF;
+        END IF;
+    END IF;
+    COMMIT;
+END//
+DELIMITER ;
+
+-- Preserve the original three-argument entry point for existing clients.
 DROP PROCEDURE IF EXISTS sp_approve_application;
 DELIMITER //
 CREATE PROCEDURE sp_approve_application(
-    IN p_application_id INT UNSIGNED,
-    IN p_reviewer_id     INT UNSIGNED,
-    IN p_comment         VARCHAR(500)
+    IN p_application_id INT UNSIGNED, IN p_reviewer_id INT UNSIGNED, IN p_comment VARCHAR(500)
 )
 BEGIN
-    DECLARE v_pet_id   INT UNSIGNED;
-    DECLARE v_user_id  INT UNSIGNED;
-
-    SELECT pet_id, user_id INTO v_pet_id, v_user_id
-      FROM adoption_applications
-     WHERE application_id = p_application_id;
-
-    UPDATE adoption_applications
-       SET status = 'approved',
-           reviewed_by = p_reviewer_id,
-           review_comment = p_comment,
-           reviewed_at = NOW()
-     WHERE application_id = p_application_id;
-
-    INSERT INTO adoption_records
-        (application_id, pet_id, adopter_id, adoption_date, notes)
-    VALUES
-        (p_application_id, v_pet_id, v_user_id, CURDATE(), p_comment);
+    CALL sp_review_application(p_application_id, p_reviewer_id, 'approve', p_comment);
 END//
 DELIMITER ;
 
--- 5.3 Add a follow-up visit for an adoption record
+-- 5.3 Use the same lock order as reviews, then check ownership and state atomically.
+DROP PROCEDURE IF EXISTS sp_withdraw_application;
+DELIMITER //
+CREATE PROCEDURE sp_withdraw_application(
+    IN p_application_id INT UNSIGNED,
+    IN p_user_id INT UNSIGNED
+)
+BEGIN
+    DECLARE v_pet_id, v_other INT UNSIGNED;
+    DECLARE v_pet_status VARCHAR(20);
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+    SELECT pet_id INTO v_pet_id FROM adoption_applications
+        WHERE application_id=p_application_id AND user_id=p_user_id;
+    SELECT status INTO v_pet_status FROM pets WHERE pet_id=v_pet_id FOR UPDATE;
+
+    UPDATE adoption_applications SET status='withdrawn'
+        WHERE application_id=p_application_id AND user_id=p_user_id
+          AND pet_id=v_pet_id AND status='pending';
+    IF ROW_COUNT() <> 1 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Only your own pending applications can be withdrawn.';
+    END IF;
+
+    INSERT INTO application_status_history
+        (application_id, old_status, new_status, changed_by, change_note)
+        VALUES (p_application_id, 'pending', 'withdrawn', p_user_id, 'Withdrawn by applicant');
+
+    IF v_pet_status = 'pending' THEN
+        SELECT application_id INTO v_other FROM adoption_applications
+            WHERE pet_id=v_pet_id AND status='pending' LIMIT 1 FOR UPDATE;
+        IF v_other IS NULL THEN
+            UPDATE pets SET status='available' WHERE pet_id=v_pet_id;
+        END IF;
+    END IF;
+    COMMIT;
+END//
+DELIMITER ;
+
+-- 5.4 Add a follow-up visit for an adoption record
 DROP PROCEDURE IF EXISTS sp_add_follow_up;
 DELIMITER //
 CREATE PROCEDURE sp_add_follow_up(
@@ -264,6 +364,12 @@ CREATE PROCEDURE sp_add_follow_up(
     IN p_recorded_by   INT UNSIGNED
 )
 BEGIN
+    DECLARE v_adopted_on DATE;
+    SELECT adoption_date INTO v_adopted_on FROM adoption_records WHERE record_id = p_record_id;
+    IF v_adopted_on IS NULL OR p_visit_date IS NULL OR p_visit_date < v_adopted_on OR p_visit_date > CURDATE() THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Visit date must be between adoption and today.';
+    END IF;
+
     INSERT INTO follow_up_visits
         (record_id, visit_date, visit_method, pet_condition, remark, recorded_by)
     VALUES

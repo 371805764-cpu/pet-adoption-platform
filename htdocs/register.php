@@ -1,6 +1,10 @@
 <?php
 require_once __DIR__ . '/includes/db.php';
+require_once __DIR__ . '/includes/pet-filters.php';
+$filters = pet_filters($_GET);
 
+$petId = max(0, (int)($_GET['pet'] ?? 0));
+$petQuery = $petId ? '?' . http_build_query(['pet'=>$petId] + $filters) : '';
 if (is_logged_in()) {
     redirect('index.php');
 }
@@ -43,52 +47,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // Create an empty profile row so the 1:1 relationship holds.
             get_pdo()->prepare('INSERT INTO user_profiles (user_id) VALUES (?)')->execute([$newId]);
             flash('Account created. You can now log in.');
-            redirect('login.php');
+            redirect('login.php' . $petQuery);
         } catch (PDOException $ex) {
             if ($ex->getCode() === '23000') {
                 $errors[] = 'That username or email is already registered.';
             } else {
-                $errors[] = 'Registration failed: ' . $ex->getMessage();
+                $errors[] = 'Could not create your account. Please try again.';
             }
         }
     }
 }
 
 $pageTitle = 'Register';
-require __DIR__ . '/includes/header.php';
-?>
-<div class="login-card">
-    <h3 class="mb-3 text-center">Create your account</h3>
-    <?php if ($errors): ?>
-        <div class="alert alert-danger">
-            <ul class="mb-0"><?php foreach ($errors as $er): ?><li><?= e($er) ?></li><?php endforeach; ?></ul>
-        </div>
-    <?php endif; ?>
-    <form method="post" novalidate>
-        <div class="mb-3">
-            <label class="form-label">Username</label>
-            <input class="form-control" name="username" value="<?= e($old['username']) ?>" required>
-        </div>
-        <div class="mb-3">
-            <label class="form-label">Full name</label>
-            <input class="form-control" name="full_name" value="<?= e($old['full_name']) ?>" required>
-        </div>
-        <div class="mb-3">
-            <label class="form-label">Email</label>
-            <input class="form-control" type="email" name="email" value="<?= e($old['email']) ?>" required>
-        </div>
-        <div class="row">
-            <div class="col mb-3">
-                <label class="form-label">Password</label>
-                <input class="form-control" type="password" name="password" required>
-            </div>
-            <div class="col mb-3">
-                <label class="form-label">Confirm password</label>
-                <input class="form-control" type="password" name="password_confirm" required>
-            </div>
-        </div>
-        <button class="btn btn-brand w-100">Register</button>
-    </form>
-    <p class="text-center mt-3 mb-0">Already have an account? <a href="<?= e(app_url('login.php')) ?>">Login</a></p>
-</div>
-<?php require __DIR__ . '/includes/footer.php'; ?>
+$registering = true;
+require __DIR__ . '/includes/account-form.php';
