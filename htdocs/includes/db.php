@@ -5,7 +5,16 @@
  */
 declare(strict_types=1);
 
-session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path'     => '/',
+        'httponly' => true,
+        'samesite' => 'Lax',
+        'secure'   => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'),
+    ]);
+    session_start();
+}
 
 const DB_HOST = '127.0.0.1';
 const DB_PORT = 3306;
@@ -123,4 +132,30 @@ function redirect(string $path): never
 {
     header('Location: ' . app_url($path));
     exit;
+}
+
+/** Return the per-session CSRF token, creating it on first use. */
+function csrf_token(): string
+{
+    if (empty($_SESSION['csrf_token'])) {
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['csrf_token'];
+}
+
+/** Hidden form field for POST forms. */
+function csrf_field(): string
+{
+    return '<input type="hidden" name="csrf_token" value="' . e(csrf_token()) . '">';
+}
+
+/** Reject POST requests whose CSRF token is missing or wrong. */
+function verify_csrf(): void
+{
+    $token = $_POST['csrf_token'] ?? '';
+    if (!is_string($token) || $token === '' || !hash_equals(csrf_token(), $token)) {
+        http_response_code(400);
+        echo 'Invalid security token. Please refresh the page and try again.';
+        exit;
+    }
 }

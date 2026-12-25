@@ -13,6 +13,7 @@ $errors = [];
 $old = ['username' => '', 'email' => '', 'full_name' => ''];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    verify_csrf();
     $username  = trim($_POST['username'] ?? '');
     $email     = trim($_POST['email'] ?? '');
     $fullName  = trim($_POST['full_name'] ?? '');
@@ -46,6 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $newId = (int)get_pdo()->lastInsertId();
             // Create an empty profile row so the 1:1 relationship holds.
             get_pdo()->prepare('INSERT INTO user_profiles (user_id) VALUES (?)')->execute([$newId]);
+            audit('register', 'users', $newId, 'Registered a new account');
             flash('Account created. You can now log in.');
             redirect('login.php' . $petQuery);
         } catch (PDOException $ex) {
