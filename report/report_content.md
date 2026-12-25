@@ -1,173 +1,220 @@
-# 宠物认领平台（PawHome）数据库系统大作业报告
+# Abstract
 
-> 课程：数据库系统  \n> 题目：宠物认领平台（Pet Adoption Platform）  \n> 时间：2026 年 12 月
+PawHome is a web-based pet adoption platform for a network of animal shelters. It combines a public pet directory, applicant accounts, adoption workflows, post-adoption follow-up records, and an administrative dashboard. This report documents the requirements, database design, SQL implementation, web architecture, and verification of the final system. The logical model contains 12 entities and 17 relationships: 3 one-to-one relationships, 13 one-to-many relationships, and 1 many-to-many relationship. The physical model contains 13 tables; the many-to-many volunteer relationship is resolved by the bridge table `pet_volunteer_assignments`. The database defines 3 views, 4 triggers, 5 stored procedures, 3 stored functions, and 3 CHECK constraints. A PHP 8.3 application, built with PDO and Bootstrap 5, uses these objects to manage pet listings, applications, review decisions, withdrawals, adoption records, follow-up visits, users, and a 13-example SQL query gallery. The main concurrency paths were verified by a seven-group automated workflow test, and the web pages were checked by an HTTP regression suite and real browser screenshots.
 
----
+# 1. Requirements Analysis
 
-## 一句话结论
+## 1.1 Case and Background
 
-本系统是一个基于 **PHP + MySQL（MariaDB 10.11）+ Bootstrap** 的宠物认领平台，包含 13 张关系表、3 个视图、4 个触发器、3 个存储过程、3 个存储函数，支持用户注册登录、宠物增删改查、在线申请认领、管理员审核、领养回访与账号冻结，并用 13 条 SQL 覆盖了作业要求的 9 类查询。
+A city animal-shelter network needs a single place to publish animals that are available for adoption, accept and review applications, and keep a reliable history after an adoption takes place. Paper registration and spreadsheets make it difficult to detect duplicate applications, prevent two people from adopting the same animal, or follow up with adopters. PawHome addresses these needs with a normalized relational database and a server-rendered web application.
 
----
+The project satisfies the six mandatory features of the assignment: user registration and login; pet Create/Read/Update/Delete management; online adoption applications with applicant profile data; administrator review of applications; post-adoption follow-up records; and administrator control of user accounts. The final version also adds an administrator dashboard, a searchable adoption directory, a follow-up timeline, pet photo uploads, withdrawal of pending applications, and a SQL query gallery.
 
-## 1 需求分析（Requirements Analysis）
+## 1.2 Roles and Functional Requirements
 
-### 1.1 选题与背景
+Table 1-1. Roles and functional requirements
 
-选题：**宠物认领平台**。城市流浪动物收容所需要一个信息化系统来管理宠物信息、受理领养申请、审核申请人、并跟踪被领养宠物的后续情况。手工登记难以及时查询、容易重复领养、也缺少回访记录。
-
-### 1.2 角色与功能需求
-
-| 角色 | 功能 |
+| Role | Functional requirements |
 |---|---|
-| 普通用户 | 注册/登录；浏览、搜索、按类别筛选宠物；查看宠物详情；提交领养申请（填写动机与居住地）；查看申请状态；维护个人资料 |
-| 管理员 | 宠物信息的新增/修改/删除；审核领养申请（批准/驳回）；领养记录管理；回填领养回访；冻结/解冻用户账号 |
+| Visitor | Browse the public pet directory; search by name, breed, or personality; filter by species and availability; view pet details and shelter information; register or log in. |
+| Adopter (registered user) | Apply for an available pet with a motivation and living area; view the status of all own applications; withdraw a pending application; edit a validated personal profile; see the reason for a rejection or closure. |
+| Administrator | View shelter statistics, the review queue, and a monthly activity chart; create and edit pets; upload or replace photos; archive, restore, or delete eligible listings; approve or reject applications; manage adoption records and follow-up visits; freeze, unfreeze, or delete eligible users; run the SQL query gallery. |
+| System (database rules) | Preserve application history; enforce at most one pending application per user and pet; serialize competing decisions for the same pet; roll back failed approval transactions; record audit entries; keep historical adoption data. |
 
-对应实验报告"宠物认领平台"的必做功能，全部实现：
+The user profile stores name, email, password hash, role, account status, and the optional profile fields gender, birth date, province, city, district, phone, occupation, housing type, and other-pet information. The profile form allows the optional ENUM fields to remain unselected; those values are stored as `NULL`, not as invalid empty strings.
 
-1. 用户注册（角色分管理员、普通用户）✅
-2. 管理员可新增、修改、删除宠物的信息（昵称、生日、年龄、性别、品种、颜色、性格等）✅
-3. 普通用户可浏览宠物信息和申请认领宠物（填写个人资料：姓名、性别、年龄、所在省市区、联系电话、邮箱等）✅
-4. 管理员审核用户的领养申请（批准、驳回）✅
-5. 管理员回填领养跟踪表（宠物被认领后定时回访并记录回访情况）✅
-6. 管理员可冻结某用户账号 ✅
+## 1.3 Non-functional Requirements
 
-### 1.3 非功能需求
+- **Security.** Every database write uses a PDO prepared statement. Output is escaped before it is written into HTML. Passwords are stored with `password_hash()` and checked with `password_verify()`. Every POST form is protected by a CSRF token: the common forms use a per-session token, while pet, user, and withdrawal actions retain their own action-specific tokens. Session cookies are `HttpOnly` and `SameSite=Lax`; the `secure` flag is set when HTTPS is active. Authorization is checked before an administrator page or write action runs.
+- **Integrity and concurrency.** Foreign keys, CHECK constraints, unique indexes, transactions, and row locks protect the adoption workflow. Submissions, withdrawals, and reviews lock the same pet row first. A unique `pending_slot` generated column prevents two pending applications for the same user and pet while still allowing closed history.
+- **Usability.** The interface is responsive, uses progressive disclosure for long application records, shows status badges and review comments, confirms destructive actions, and provides keyboard-focusable charts and tables. The dashboard uses only the application's own database; it does not call an external chart service.
+- **Maintainability.** Database objects are split into numbered SQL scripts. Repeated database upgrades are supported by `02` re-execution and explicit migration files for older installations.
+- **Portability.** The verified environment is MariaDB 10.11.20 and PHP 8.3.38. The SQL targets MariaDB 10.11 or MySQL 8.0.31+; the requirement for MySQL 8.0.31+ is caused by the `INTERSECT` and `EXCEPT` examples. The PowerDesigner PDM file keeps its original MySQL 5.0 target. CHECK constraints are therefore enforced in the SQL script, which is the executable schema, while the PDM cannot represent those checks.
 
-- 前后端分离清晰（服务端渲染 PHP + Bootstrap 响应式界面）；
-- 所有写操作做参数化查询，防 SQL 注入；
-- 密码用 PHP `password_hash` 加盐哈希存储；
-- 关键操作写入 `audit_logs` 审计表。
+# 2. Database Design
 
----
+## 2.1 Conceptual Design (CDM)
 
-## 2 数据库设计
+The conceptual model has **12 entities**. The original 13th entity, `pet_volunteer_assignments`, was the bridge that represented the many-to-many volunteer relationship. It was removed from the CDM and LDM and replaced by the direct M:N relationship `rel_pet_volunteers` between `pets` and `volunteers`. The PDM still contains the bridge as the 13th physical table.
 
-### 2.1 概念设计（E-R 模型）
+Table 2-1. Entities in the CDM and LDM
 
-系统包含 13 个实体，满足实验报告"≥8 个实体、≥7 个联系"的要求。实体清单：
-
-| # | 实体 | 说明 |
+| # | Entity | Description |
 |---|---|---|
-| 1 | users | 用户（管理员/普通用户） |
-| 2 | user_profiles | 用户个人资料 |
-| 3 | shelters | 收容所 |
-| 4 | pet_categories | 宠物类别 |
-| 5 | breeds | 品种 |
-| 6 | pets | 宠物 |
-| 7 | adoption_applications | 领养申请 |
-| 8 | application_status_history | 申请状态流转 |
-| 9 | adoption_records | 领养记录 |
-| 10 | follow_up_visits | 回访记录 |
-| 11 | volunteers | 志愿者 |
-| 12 | pet_volunteer_assignments | 志愿者-宠物分配 |
-| 13 | audit_logs | 操作日志 |
+| 1 | users | Registered accounts; role is `admin` or `user`; status is `active` or `frozen`. |
+| 2 | user_profiles | One profile per user; optional personal and housing information. |
+| 3 | shelters | Shelters that house pets and publish listings. |
+| 4 | pet_categories | Species categories such as dog, cat, bird, rabbit, and turtle. |
+| 5 | breeds | Breeds belonging to a category. |
+| 6 | pets | Animal profiles, health and adoption status, photos, and shelter/breed references. |
+| 7 | adoption_applications | A user's request to adopt a pet, its motivation and review history. |
+| 8 | adoption_records | The completed adoption created from an approved application. |
+| 9 | application_status_history | One row for each recorded application status transition. |
+| 10 | follow_up_visits | Post-adoption visit records with date, method, condition, and remark. |
+| 11 | volunteers | Volunteers associated with a shelter. |
+| 12 | audit_logs | Application-level audit entries for important security actions. |
 
-### 2.2 逻辑数据模型（LDM）
+![Figure 2-1. Conceptual data model (CDM). The 12 entities, their primary identifiers, and the 17 relationships.](figures/fig_model_cdm.png)
 
-**满足评分点要求的四种联系**：
+## 2.2 Logical Data Model (LDM)
 
-| 联系类型 | 例子（表之间） | 说明 |
+The LDM keeps the same 12 entities but adds the full attribute lists and primary identifiers. It contains **17 relationships**: 3 one-to-one, 13 one-to-many, and 1 many-to-many. A one-to-many relationship from its parent side is a many-to-one relationship from its child side; for example, one breed can classify many pets, and many pets can belong to one breed. This covers the required one-to-one, one-to-many, many-to-one, and many-to-many relationship types.
+
+Table 2-2. Relationships in the LDM
+
+| Relationship | Entities | Cardinality |
 |---|---|---|
-| 一对一 1:1 | `users ─ user_profiles` | 每个用户有且仅有一份个人资料（`user_id` 唯一约束） |
-| 一对多 1:N | `shelters ─ pets`、`pets ─ adoption_applications` | 一个收容所收留多只宠物；一只宠物可被多次申请 |
-| 多对一 N:1 | `breeds ─ pets`（多只宠物同属一个品种） | 同一品种对应多只宠物 |
-| 多对多 M:N | `pets ─ volunteers`（经 `pet_volunteer_assignments` 桥表） | 一只宠物由多个志愿者照看，一个志愿者可照看多只宠物 |
+| fk_profile_user | users → user_profiles | 1:1 |
+| fk_breed_category | pet_categories → breeds | 1:N |
+| fk_pet_shelter | shelters → pets | 1:N |
+| fk_pet_breed | breeds → pets | 1:N |
+| fk_app_user | users → adoption_applications | 1:N |
+| fk_app_pet_history | pets → adoption_applications | 1:N |
+| fk_app_reviewer | users → adoption_applications | 1:N |
+| fk_record_app | adoption_applications → adoption_records | 1:1 |
+| fk_record_pet | pets → adoption_records | 1:1 |
+| fk_record_adopter | users → adoption_records | 1:N |
+| fk_hist_app | adoption_applications → application_status_history | 1:N |
+| fk_hist_changer | users → application_status_history | 1:N |
+| fk_visit_record | adoption_records → follow_up_visits | 1:N |
+| fk_visit_recorder | users → follow_up_visits | 1:N |
+| fk_vol_shelter | shelters → volunteers | 1:N |
+| fk_log_user | users → audit_logs | 1:N |
+| rel_pet_volunteers | pets ↔ volunteers | M:N |
 
-另外还有 `adoption_applications ─ adoption_records` 的 **1:1**（一条被批准的申请对应一条领养记录，`application_id` 唯一）。
+The three one-to-one relationships are: one user has zero or one profile; one adoption record corresponds to one application; and one adoption record corresponds to one pet. The last two are enforced by the unique indexes `uq_record_application` and `uq_record_pet`. The M:N relationship is the logical volunteer care relationship; the PDM resolves it to the bridge table `pet_volunteer_assignments`, which records a role and an assignment date.
 
-### 2.3 物理数据模型（PDM）与范式化
+![Figure 2-2. Logical data model (LDM). All entities, attributes, primary identifiers, and the 17 relationships; this model includes the direct M:N relationship.](figures/fig_model_ldm.png)
 
-- 全部表使用 **InnoDB** 引擎、**utf8mb4** 字符集，满足外键与事务要求；
-- 达到 **3NF**：消除传递依赖（如宠物类别、品种、收容所拆表），中介表 `pet_volunteer_assignments` 消除多对多冗余；
-- 使用 `CHECK` 约束（如 `weight_kg > 0`、`capacity > 0`）、`UNIQUE` 约束（用户名、邮箱、收容所名）、外键 `ON DELETE/UPDATE` 策略；
-- 状态字段用 `ENUM` 约束取值范围。
+## 2.3 Physical Data Model (PDM) and Normalization
 
-**索引设计**（在非主键、非外键列上建的索引，满足"至少 1 个非主键非外键索引"要求）：
+The PDM contains **13 tables** and 18 references. Twelve tables correspond to the logical entities. The thirteenth table, `pet_volunteer_assignments`, resolves the M:N relationship and has a composite primary key `(pet_id, volunteer_id)`, plus the descriptive columns `role` and `assigned_at`.
 
-| 索引 | 表 | 用途 |
-|---|---|---|
-| `idx_users_role_status` | users | 按角色+状态筛选用户 |
-| `idx_users_created` | users | 按注册时间排序/统计 |
-| `idx_pets_status` | pets | 首页按状态筛选（最高频查询） |
-| `idx_pets_shelter` | pets | 收容所 pet 列表 |
-| `idx_pets_nickname` | pets | 按昵称搜索 |
-| `idx_pets_intake` | pets | 按收留日期排序/统计 |
-| `idx_app_status` | adoption_applications | 审核页面按状态筛选 |
-| `idx_app_submitted` | adoption_applications | 按提交时间排序 |
-| `idx_visits_date` | follow_up_visits | 按回访日期查询 |
-| `idx_log_created` | audit_logs | 日志按时间查询 |
+The physical design includes these important rules:
 
-### 2.4 数据库对象（视图 / 触发器 / 存储过程 / 函数）
+- `uq_profile_user` enforces one profile per user.
+- `uq_record_application` and `uq_record_pet` enforce the two adoption-record one-to-one relationships.
+- `pending_slot` is a generated column: it is `1` when the application status is `pending`, and `NULL` otherwise. `uq_pending_application (user_id, pet_id, pending_slot)` therefore allows one pending request per user and pet but unlimited closed history. This is a physical uniqueness mechanism, not an extra business attribute.
+- `fk_app_pet_history` is a RESTRICT reference from applications to pets. A pet with application history cannot be permanently deleted; the application must archive it instead.
+- `fn_age_months(birth_date)` is used when a birth date is known. The stored `age_months` value is only an estimate for a pet whose birth date is unknown. `pet_name` was removed; the single display name is `nickname`.
+- `adoption_records` deliberately stores `pet_id` and `adopter_id` as a historical snapshot of the approved application. The application also remains available through `application_id`. This controlled redundancy makes historical reporting and follow-up records stable.
 
-**视图（3 个）**
-- `v_pet_details`：宠物详情（连 breeds / pet_categories / shelters，并计算月龄）
-- `v_application_summary`：申请汇总（连 users / pets / 审核人）
-- `v_adoption_statistics`：各收容所统计（总数/可领养/已领养/申请数）
+The schema is in third normal form for its operational data: categories, breeds, shelters, users, and pets are separated; the bridge table removes the many-to-many redundancy. The two documented exceptions are the age estimate for unknown birth dates and the adoption snapshot, both intentional and limited.
 
-**触发器（4 个）**
-- `trg_app_approved_set_pet_pending`：申请批准 → 宠物状态置 `pending`，并写状态历史
-- `trg_record_inserted_mark_adopted`：生成领养记录 → 宠物状态置 `adopted`
-- `trg_user_freeze_timestamp`：用户被冻结时自动记录 `frozen_at`
-- `trg_app_review_timestamp`：审核时自动记录 `reviewed_at`
+Table 2-3. Selected indexes and uniqueness constraints
 
-**存储过程（3 个）**
-- `sp_submit_application(user, pet, motivation, area, OUT new_id)`：提交申请（校验用户未冻结、宠物可领养）
-- `sp_approve_application(app_id, reviewer, comment)`：批准申请 → 自动写领养记录
-- `sp_add_follow_up(record_id, date, method, condition, remark, by)`：添加回访
+| Index | Table | Columns | Purpose |
+|---|---|---|---|
+| idx_users_role_status | users | role, status | Find active administrators and frozen users. |
+| idx_users_created | users | created_at | Registration-time reporting. |
+| idx_pets_status | pets | status | Availability filtering. |
+| idx_pets_shelter | pets | shelter_id, status | Shelter pet lists. |
+| idx_pets_breed | pets | breed_id | Breed filtering. |
+| idx_pets_gender_status | pets | gender, status | Directory filters. |
+| idx_pets_nickname | pets | nickname | Name search. |
+| idx_pets_intake | pets | intake_date | Intake-time reporting. |
+| idx_app_status | adoption_applications | status | Review-queue filtering. |
+| idx_app_pet | adoption_applications | pet_id, status | Find competing applications for a pet. |
+| idx_app_user | adoption_applications | user_id, submitted_at | A user's application history. |
+| idx_app_submitted | adoption_applications | submitted_at | Submission ordering. |
+| idx_hist_app | application_status_history | application_id, changed_at | Application timeline queries. |
+| idx_visits_date | follow_up_visits | visit_date | Visit-date queries. |
+| idx_visit_record | follow_up_visits | record_id, visit_date | Follow-up history per record. |
+| idx_log_created | audit_logs | created_at | Audit-log time queries. |
+| idx_log_user | audit_logs | user_id, created_at | Audit history per user. |
+| uq_profile_user | user_profiles | user_id | One profile per user. |
+| uq_pending_application | adoption_applications | user_id, pet_id, pending_slot | One pending application per user and pet. |
+| uq_record_application | adoption_records | application_id | One record per approved application. |
+| uq_record_pet | adoption_records | pet_id | One adoption record per pet. |
 
-**存储函数（3 个）**
-- `fn_shelter_available_pets(shelter_id)`：某收容所可领养宠物数
-- `fn_age_months(birth_date)`：按月龄计算
-- `fn_pet_is_adoptable(pet_id)`：宠物是否可领养（0/1）
+The schema also has the primary-key and foreign-key support indexes created by MySQL/MariaDB. `information_schema.STATISTICS` reports 45 index entries in total in the verified database. The table above lists the indexes selected for the application's main access paths and the integrity-related unique constraints.
 
----
+The SQL has **3 CHECK constraints**: `capacity > 0`, `age_months IS NULL OR age_months < 600`, and `weight_kg IS NULL OR weight_kg > 0`. They are defined in the SQL script. The original PDM target is MySQL 5.0, which cannot represent these checks as model objects; this is an explained difference between the PDM and the executable MariaDB/MySQL 8.0.31+ script.
 
-## 3 SQL 实现
+![Figure 2-3. Physical data model (PDM). Twelve logical entities plus the bridge table; all tables, columns, key markers, and 18 references are shown.](figures/fig_model_pdm.png)
 
-### 3.1 DDL（建库建表）
+## 2.4 Views, Triggers, Stored Procedures, and Functions
 
-脚本位于 `sql/01_create_database.sql`，包含全部 `CREATE TABLE` 与约束。示例：
+**Views (3).** `v_pet_details` joins pets with breeds, categories, and shelters and calculates the age from a birth date when one exists. `v_application_summary` joins applications with applicants, pets, and reviewers. `v_adoption_statistics` summarizes each shelter's total, available, and adopted pets and its application counts. The dashboard uses `v_adoption_statistics`.
+
+**Triggers (4).**
+
+- `trg_app_approved_set_pet_pending` runs after an application status change. When an application becomes approved it writes a status-history row and reserves the pet. When it becomes rejected it writes a history row with the rejection reason. The review procedure then completes the approval by inserting an adoption record.
+- `trg_record_inserted_mark_adopted` marks the pet as `adopted` after an adoption record is inserted.
+- `trg_user_freeze_timestamp` sets `frozen_at` when a user becomes frozen and clears `frozen_at` and `frozen_reason` when the user is reactivated.
+- `trg_app_review_timestamp` sets `reviewed_at` when an application changes to approved or rejected and no timestamp is already present.
+
+**Stored procedures (5).**
+
+- `sp_submit_application(user_id, pet_id, motivation, living_area, OUT new_id)` starts a transaction, locks the pet and then the user, checks that the user is active, the pet is available, and no adoption record already exists, and inserts a pending application. A duplicate-key handler turns a second pending request into a clear error.
+- `sp_review_application(application_id, reviewer_id, decision, comment)` locks the pet before the application, validates that the application is still pending and the reviewer is an active administrator, and supports only `approve` or `reject`. An approval checks the applicant and pet, updates the application, creates exactly one adoption record, and closes every other pending application for that pet with an explanation. A rejection reopens a reserved pet only when no other pending application remains. Any SQL exception rolls the whole decision back.
+- `sp_approve_application(application_id, reviewer_id, comment)` is a compatibility wrapper around the approval path of `sp_review_application`.
+- `sp_withdraw_application(application_id, user_id)` uses the same lock order, updates only the owner's pending application, writes a withdrawn history row, and reopens a reserved pet only if no other pending request remains.
+- `sp_add_follow_up(record_id, visit_date, method, condition, remark, recorded_by)` validates that the visit date lies between the adoption date and today, then inserts the visit.
+
+**Stored functions (3).** `fn_shelter_available_pets(shelter_id)` counts available pets in a shelter; `fn_age_months(birth_date)` returns completed months since a birth date; and `fn_pet_is_adoptable(pet_id)` returns 1 only when the pet is available. The SQL also defines 4 triggers, 3 views, and the procedures above.
+
+# 3. SQL Implementation
+
+## 3.1 DDL: Tables, ALTER Constraints, and Indexes
+
+`sql/01_create_database.sql` creates the database and tables. Primary keys and UNIQUE constraints are declared inline; foreign keys and CHECK constraints are added later with `ALTER TABLE`, after all referenced tables exist. Indexes are created at the end. The script also adds `pending_slot` and `uq_pending_application` with an `ALTER TABLE` statement, matching the existing-database migration. The following is a shortened excerpt from the current script:
 
 ```sql
 CREATE TABLE pets (
-    pet_id      INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    shelter_id  INT UNSIGNED NOT NULL,
-    breed_id    INT UNSIGNED NULL,
-    nickname    VARCHAR(80)  NOT NULL,
-    gender      ENUM('male','female','unknown') NOT NULL DEFAULT 'unknown',
-    status      ENUM('available','pending','adopted','removed') NOT NULL DEFAULT 'available',
-    intake_date DATE         NOT NULL,
-    ...
-    CONSTRAINT fk_pet_shelter FOREIGN KEY (shelter_id)
-        REFERENCES shelters (shelter_id) ON DELETE RESTRICT ON UPDATE CASCADE,
-    CONSTRAINT fk_pet_breed FOREIGN KEY (breed_id)
-        REFERENCES breeds (breed_id) ON DELETE SET NULL ON UPDATE CASCADE,
-    CONSTRAINT chk_pet_weight CHECK (weight_kg IS NULL OR weight_kg > 0)
+    pet_id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    shelter_id      INT UNSIGNED    NOT NULL,
+    breed_id        INT UNSIGNED    NULL,
+    nickname        VARCHAR(80)     NOT NULL,
+    birth_date      DATE            NULL,
+    age_months      INT UNSIGNED    NULL,
+    gender          ENUM('male','female','unknown') NOT NULL DEFAULT 'unknown',
+    color           VARCHAR(60)     NULL,
+    personality     VARCHAR(255)    NULL,
+    weight_kg       DECIMAL(5,2)    NULL,
+    health_status   ENUM('healthy','treatment','special_care') NOT NULL DEFAULT 'healthy',
+    status          ENUM('available','pending','adopted','removed') NOT NULL DEFAULT 'available',
+    intake_date     DATE            NOT NULL,
+    description     TEXT            NULL,
+    photo_url       VARCHAR(255)    NULL,
+    created_at      DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at      DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
+
+-- Added after all tables:
+ALTER TABLE pets ADD CONSTRAINT fk_pet_shelter FOREIGN KEY (shelter_id)
+    REFERENCES shelters (shelter_id) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE pets ADD CONSTRAINT fk_pet_breed FOREIGN KEY (breed_id)
+    REFERENCES breeds (breed_id) ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE pets ADD CONSTRAINT chk_pet_age CHECK (age_months IS NULL OR age_months < 600);
+ALTER TABLE pets ADD CONSTRAINT chk_pet_weight CHECK (weight_kg IS NULL OR weight_kg > 0);
 ```
 
-### 3.2 DML 与 9 类查询
+In total the schema contains 18 foreign keys and 3 CHECK constraints, all added with `ALTER TABLE`. The 13 tables, 3 views, 4 triggers, 5 procedures, and 3 functions are created by `01` and `02`. Running `01`, then `02`, then `03` from an empty database succeeds. `02` can be re-executed without dropping data because it drops and recreates only its views, triggers, procedures, and functions. Older databases use the two migration scripts in `sql/migrations/`.
 
-`sql/04_nine_query_types.sql` 与网页 `sql_queries.php` 覆盖了作业要求的全部 9 类查询，每类至少一条，均可在 MariaDB 10.11 上直接执行：
+## 3.2 DML and the Nine Query Categories
 
-| # | 类型 | 示例说明 |
+`sql/04_nine_query_types.sql` and the administrator-only web page `sql_queries.php` contain **13 examples** covering all nine required categories. The web page executes a selected example and shows its SQL, row count, and results. All 13 examples were executed during verification with zero query errors.
+
+Table 3-1. SQL query categories and examples
+
+| # | Type | Example |
 |---|---|---|
-| 1 | 单表查询 | 列出所有可领养的雌性宠物 |
-| 2 | 连接查询（INNER） | 宠物 + 品种 + 类别 + 收容所 |
-| 2b | 连接查询（OUTER） | 所有宠物左连接领养记录（可能为 NULL） |
-| 2c | 连接查询（SELF） | 同品种可领养宠物的两两配对 |
-| 3 | 聚合 + GROUP BY + ORDER BY | 各收容所宠物数、可领养数、平均体重 |
-| 4 | 日期时间函数 | 月龄、在收容所天数、`DATE_FORMAT`、`YEAR` |
-| 5 | 子查询（非相关） | 从未收到过申请的宠物 |
-| 6 | 相关子查询 | 每个收容所等待最久的宠物 |
-| 7a | 集合运算 UNION | 已领养宠物 + 被冻结用户 |
-| 7b | 集合运算 INTERSECT | 既有可领养又有已领养宠物的品种 |
-| 7c | 集合运算 EXCEPT | 有可领养但从未被领养的品种 |
-| 8 | 多表连接（5 表） | 申请 + 申请人 + 宠物 + 收容所 + 审核人 |
-| 9 | 除法查询 | 照看过 shelter 1 **每一只**宠物的志愿者（双重 NOT EXISTS） |
+| 1 | Single-table query | List all available female pets. |
+| 2a | Join query (INNER) | Available pets with breed, category, and shelter. |
+| 2b | Join query (OUTER) | Every pet with its adoption record, including NULL rows. |
+| 2c | Join query (SELF) | Pairs of available pets sharing a breed. |
+| 3 | Aggregate + GROUP BY + ORDER BY | Pet counts and weight statistics per shelter. |
+| 4 | Date and time functions | Age in months, days in shelter, intake month, birth year. |
+| 5 | Subquery (non-correlated) | Pets that have never received an application. |
+| 6 | Correlated subquery | The longest-waiting pet in each shelter. |
+| 7a | Set operation UNION | Adopted pets plus frozen users. |
+| 7b | Set operation INTERSECT | Breeds that have both available and adopted pets. |
+| 7c | Set operation EXCEPT | Breeds with available pets but no adopted pet. |
+| 8 | Multi-table join (5 tables) | Application + applicant + pet + shelter + reviewer. |
+| 9 | Division query | Volunteers who have cared for every pet in shelter 1 (double NOT EXISTS). |
 
-除法查询示例：
+The division query uses the bridge table and a nested `NOT EXISTS` pattern:
 
 ```sql
 SELECT v.full_name AS volunteer
@@ -183,110 +230,141 @@ WHERE NOT EXISTS (
 ORDER BY v.full_name;
 ```
 
----
+# 4. Web Application Implementation
 
-## 4 Web 应用实现
+## 4.1 Architecture and Technology Stack
 
-### 4.1 技术架构
+Table 4-1. Technology stack
 
-| 层 | 技术 |
+| Layer | Technology |
 |---|---|
-| 前端 | HTML5 + CSS3 + JavaScript + Bootstrap 5 + Bootstrap Icons |
-| 后端 | PHP 8.3（XAMPP），PDO 预处理语句 |
-| 数据库 | MariaDB 10.11（兼容 MySQL 8.0 语法） |
-| 服务器 | Apache 2.4（XAMPP） |
+| Front end | HTML5, CSS3, JavaScript, Bootstrap 5, Bootstrap Icons. |
+| Server | PHP 8.3, PDO with prepared statements, server-rendered pages. |
+| Database | MariaDB 10.11 (verified 10.11.20); SQL also supports MySQL 8.0.31+ for the required set operations. |
+| Web server | Apache 2.4 in XAMPP; the verification runtime also used PHP's built-in development server. |
+| Models | PowerDesigner 16.5 CDM/LDM/PDM files; diagrams in this report were rendered from the current model XML with Graphviz. |
 
-### 4.2 目录结构
+## 4.2 Directory Structure
 
-```
-C:\xampp\htdocs\pet_adoption\
-├── index.php                 首页：宠物浏览/搜索/筛选
-├── login.php / register.php / logout.php   认证
-├── pet_detail.php            宠物详情 + 申请认领
-├── my_applications.php       我的申请 + 个人资料
-├── sql_queries.php           9 类 SQL 查询演示
+```text
+pet_adoption/
+├── index.php                  Pet directory, search, and filters
+├── login.php / register.php / logout.php
+├── pet_detail.php             Pet details and application form
+├── my_applications.php        Own applications, withdrawal, profile
+├── sql_queries.php            13 SQL examples with live results
 ├── admin/
-│   ├── pets.php              宠物 CRUD
-│   ├── applications.php      申请审核
-│   ├── records.php           领养记录
-│   ├── followups.php         回访管理
-│   └── users.php             用户管理 + 冻结
-├── includes/db.php           数据库连接/公共函数
-└── assets/css/style.css      自定义样式
+│   ├── dashboard.php          Shelter KPIs, activity chart, review queue
+│   ├── pets.php               Pet CRUD, photos, archive/restore
+│   ├── applications.php       Application review
+│   ├── records.php            Searchable adoption directory
+│   ├── followups.php           Follow-up timeline and new visits
+│   └── users.php              User administration and freeze/unfreeze
+├── includes/
+│   ├── db.php                  Connection, session, CSRF, audit helpers
+│   ├── account-form.php       Shared login/register form
+│   ├── adoption-directory.php Adoption record directory
+│   ├── pet-filters.php        Persistent directory filters
+│   ├── pet-photos.php         Safe photo upload/cleanup
+│   └── portrait.php           Pet/default illustration rendering
+└── assets/
+    ├── css/                   Page-specific styles and global style
+    ├── js/                    Pet manager and user interaction scripts
+    └── art/                   Illustrations and pet artwork
 ```
 
-### 4.3 关键实现
+## 4.3 Key Implementation Details
 
-**（1）用户管理**：`register.php` 校验用户名/邮箱唯一、密码长度≥6 并确认两次输入，用 `password_hash()` 存储；`login.php` 用 `password_verify()` 校验，登录失败给出统一错误，被冻结的用户禁止登录。
+**Accounts and profiles.** `register.php` validates username, email, full name, password length, and password confirmation; it stores a password hash and creates the user's profile row in the same request. `login.php` verifies the hash, blocks frozen accounts, updates `last_login_at`, and writes an audit entry. The profile form validates lengths, birth date, and the optional `gender` and `housing_type` values. Empty optional ENUM values are converted to `NULL`, so a new user can save a profile without choosing them.
 
-**（2）CRUD**：`admin/pets.php` 提供宠物新增/编辑/删除/列表四个操作，表单字段覆盖昵称、品种、收容所、生日、年龄、性别、颜色、性格、体重、健康状态、状态、收留日期、描述。
+**Pet management.** Administrators can add, edit, view, archive, restore, and delete eligible pets. A pet has one `nickname`; there is no duplicate display name. When a birth date exists, age is derived from it; the numeric `age_months` input is accepted only as an estimate when the birth date is absent. Pet photos are validated as JPG, PNG, or WebP (up to 10 MB and 40 megapixels), stored under `htdocs/uploads/pets/` with random filenames, and represented by `photo_url`. A photo update checks the original photo value so a stale editing form cannot overwrite a newer photo. Archived pets become `removed` and their pending applications are closed with an explanation. The database reference `fk_app_pet_history` prevents deleting a pet that has application history; the application enforces a history-aware delete path.
 
-**（3）权限控制**：`require_login()` / `require_admin()` 在每个受限页开头调用；管理员页面统一用 `is_admin()` 判定角色。
+**Adoption workflow.** The five stored procedures implement the lifecycle. Submission and review use the same lock order and a transaction. A unique partial-style index on the generated `pending_slot` enforces one pending application per user and pet. Approval inserts exactly one adoption record through `sp_review_application`; the application trigger records history and the record trigger marks the pet adopted. Other pending applications are rejected with a shared explanation. Rejection and withdrawal reopen a reserved pet only when no pending application remains. This design survives stale pages and concurrent approvals: the losing reviewer receives a state error instead of creating corrupt data.
 
-**（4）业务闭环**：用户提交申请走存储过程 `sp_submit_application`（内含冻结/可领养校验）；管理员批准走 `sp_approve_application`，触发器自动把宠物标成 `adopted` 并写入领养记录；回访走 `sp_add_follow_up`。
+**Records and follow-up visits.** `admin/records.php` provides a searchable directory of completed adoptions, including adopter name, date, visit count, and last visit. `admin/followups.php` shows a follow-up timeline and allows a new visit with date, method, condition, and remark. The visit date is constrained to the range from the adoption date to today. These pages use the snapshot fields `pet_id` and `adopter_id` in `adoption_records`, so historical records remain stable.
 
-**（5）安全管理**：全部 SQL 使用 PDO 预处理；输出用 `htmlspecialchars` 转义；关键操作写 `audit_logs`。
+**Administrator dashboard.** `admin/dashboard.php` aggregates data from the existing tables and the `v_adoption_statistics` view. The shelter selector scopes the KPIs, pet mix, activity events, and the oldest pending applications. The activity chart counts intakes, applications submitted, and completed adoptions on their respective dates; it avoids multiplying counts by joining unrelated event sets. The dashboard has no new tables and no external chart service.
 
----
+**Security controls.** PDO prepared statements prevent SQL injection. Output escaping uses the shared `e()` helper. CSRF tokens are present on every POST form. The common per-session token is rejected with HTTP 400 when missing or wrong; the action-specific pet, user, and withdrawal tokens are checked with `hash_equals()` and rejected with a message and redirect. Administrator pages use `require_admin()`; applicant pages use the current session user. `audit_logs` records login, registration, profile changes, application submission/withdrawal, review decisions, pet changes, user administration, and follow-up additions. Photo paths are restricted to the application-generated filename pattern before a file is served or deleted.
 
-## 5 系统测试与运行
+## 4.4 Challenges and Solutions
 
-### 5.1 启动方式
+- **Relationship modeling.** The original 18 relationships were all one-to-many. The final models add three one-to-one relationships and a direct M:N relationship between pets and volunteers. The bridge entity appears only in the PDM, where it is needed for implementation. The LDM's copied relationship details were removed so the M:N ends do not carry stale join references.
+- **Duplicate and competing applications.** A PHP-only check is not safe under concurrency. The final design uses the generated `pending_slot` plus `uq_pending_application`, with the pet row locked first in the submit, review, and withdraw procedures. All state changes happen in one transaction.
+- **History versus deletion.** Deleting a pet must not erase the meaning of past applications or adoption records. `fk_app_pet_history` uses RESTRICT, and the application archives, restores, or only deletes unlinked pets. `adoption_records` keeps a pet/adopter snapshot for the follow-up history.
+- **Photos and stale forms.** Photo uploads use MIME checks, pixel limits, random names, and cleanup of unused files. A stale pet-edit form carries the original photo value and is rejected if the photo changed while the form was open.
+- **Age and duplicate names.** The original `pet_name` duplicated `nickname` and is removed. `age_months` is retained only as the estimate when a birth date is unknown; the interface calculates age from the birth date whenever possible.
+- **DBMS differences.** `INTERSECT` and `EXCEPT` require MySQL 8.0.31+ or MariaDB 10.11. The report, README, SQL header, and docs now use those minimum versions. The original PDM target is MySQL 5.0, which lacks model-level CHECK support; CHECK constraints are therefore documented as SQL-only, with the actual count and purpose stated in Section 2.3.
+- **Security hardening.** The original forms did not have a common CSRF token. The final application adds a per-session token for the common forms, keeps the action-specific tokens for pet/user/withdraw actions, and adds session cookie flags. Registration and profile updates also write audit entries.
 
-1. 启动 XAMPP 的 **Apache**（80 端口）；
-2. 启动 **MySQL**（本例为 XAMPP 的 MariaDB，监听 3306）；
-3. 浏览器访问 `http://localhost/pet_adoption/index.php`；
-4. 演示账号：管理员 `admin / admin123`，普通用户 `linda_chen / 123456`。
+# 5. System Testing and Deployment
 
-### 5.2 测试用例
+## 5.1 Starting the System
 
-| 用例 | 操作 | 预期 | 结果 |
-|---|---|---|---|
-| 登录 | admin/正确密码 | 进入后台 | 通过 |
-| 登录失败 | 错误密码 | 提示 Invalid username or password | 通过 |
-| 注册 | 新用户名 | 创建账户并可登录 | 通过 |
-| 浏览 | 首页 + 关键词 + 类别 + 状态筛选 | 返回匹配宠物 | 通过 |
-| 申请认领 | 登录后提交申请 | 生成 pending 申请 | 通过 |
-| 审核批准 | 管理员于 applications 页批准 | 宠物变 adopted，自动生成领养记录 | 通过（触发器/过程验证） |
-| 冻结用户 | 管理员于 users 页冻结 | 用户无法再提交申请/登录 | 通过 |
-| 回访 | 管理员于 followups 页添加回访 | 回访记录入库 | 通过 |
-| SQL 查询 | 访问 sql_queries.php | 13 条查询全部返回结果 | 通过（0 错误） |
+1. Start Apache (port 80) and MySQL/MariaDB (port 3306) in XAMPP.
+2. Copy `htdocs/` to `C:\xampp\htdocs\pet_adoption\`.
+3. Import `sql/01_create_database.sql`, then `02_views_indexes_triggers_procedures.sql`, then `03_sample_data.sql` with phpMyAdmin or the `mysql` client.
+4. Open `http://localhost/pet_adoption/index.php`.
+5. Use the demo accounts: administrator `admin / admin123`; adopter `linda_chen / 123456`.
 
-### 5.3 截图说明（提交前补齐）
+Photo uploads also require PHP Fileinfo and a writable `htdocs/uploads/pets/` directory. The README documents the upload and upgrade steps. The database used for verification was started from a portable MariaDB 10.11.20 instance and the application ran with PHP 8.3.38.
 
-以下截图需在真实浏览器中截取后插入本报告：
-- 首页宠物列表（含搜索框）
-- 宠物详情页
-- 申请认领表单与"我的申请"状态页
-- 管理后台：宠物列表、审核申请、回访管理、用户管理
-- `sql_queries.php` 各查询的执行结果
+## 5.2 Verification Results
 
----
+Table 5-1. Verification performed on the final system
 
-## 6 总结与展望
+| Check | What was run | Result |
+|---|---|---|
+| SQL build | Import 01 → 02 → 03 into a fresh database, then re-run 02 | Pass |
+| PHP syntax | `php -l` on every PHP file | Pass |
+| Adoption concurrency | `tests/workflow.py`: duplicate submissions, competing approvals, withdrawal/approval races, retries, rollback, frozen applicants, last-rejection reopening | 7/7 groups pass |
+| HTTP regression | Public pages; admin pages; CSRF rejection; product create/delete; profile save with empty ENUM fields; application creation; withdrawal token; registration and audit records | 31/31 checks pass |
+| SQL gallery | All 13 query examples executed as administrator | 13/13 with results and 0 query errors |
+| Sample data | After reset: 16 pets, 6 users, 6 applications | Ready for demo |
 
-### 6.1 结论
+The concurrency test uses a disposable random database and two parallel clients. Its seven groups are: ownership/double withdrawal/history; retry and withdrawal racing approval; duplicate submission/retry/multiple applicants; concurrent approval and automatic closure; rollback after a failed record insert; frozen applicant and last-rejection reopening; and submission racing approval. The HTTP regression used the live application and the same PDO/SQL schema; it verified that a request without a CSRF token receives 400 and that a valid token completes the action.
 
-本系统完成了从需求分析、概念/逻辑/物理数据模型设计、SQL 脚本到 Web 应用实现的完整流程：13 张表满足 ≥8 实体要求，4 种联系类型齐全，包含视图/触发器/存储过程/存储函数/索引，Web 端实现登录注册、宠物 CRUD、申请-审核-回访的业务闭环，并覆盖 9 类 SQL 查询。
+The repository also includes `tests/pet_management.py` and `tests/adopter_journey.py`, which exercise the browser UI with Playwright. They were not executed on this verification host because Playwright was not installed; the SQL/workflow test and the HTTP/screenshot checks above were executed. The browser screenshots in Section 5.3 were captured from the running application.
 
-### 6.2 可改进方向
+## 5.3 Screenshots
 
-- 增加宠物图片上传（当前使用占位头像）；
-- 增加邮件通知（申请审核结果、回访提醒）；
-- 用 PowerDesigner 绘制正式的 CDM/LDM/PDM 图作为附录；
-- 增加数据导出与统计报表图表化。
+![Figure 5-1. Home page: pet directory with search, species filters, availability filter, and pet cards.](figures/fig_ui_home.png)
 
----
+![Figure 5-2. Pet detail and application form for an available pet, shown as a signed-in adopter.](figures/fig_ui_pet_detail.png)
 
-## 附录 A：数据库脚本清单
+![Figure 5-3. My Applications: status history, review comments, and application details.](figures/fig_ui_my_applications.png)
 
-| 文件 | 内容 |
+![Figure 5-4. Administrator dashboard: shelter KPIs, monthly activity, pet mix, review queue, and shelter comparison.](figures/fig_ui_dashboard.png)
+
+![Figure 5-5. Pet management: listing filters, status, age, and administrator actions.](figures/fig_ui_admin_pets.png)
+
+![Figure 5-6. Adoption review queue with applicant profile information and approve/reject actions.](figures/fig_ui_admin_applications.png)
+
+![Figure 5-7. SQL query gallery showing the date/time example and live result rows.](figures/fig_ui_sql_query.png)
+
+# 6. Conclusion and Future Work
+
+The final PawHome database and application satisfy the assignment's main requirements. The data model has 12 logical entities, 13 physical tables, all four requested relationship types, 3 one-to-one relationships, a direct M:N relationship in the LDM, and a bridge table in the PDM. The SQL provides 3 views, 4 triggers, 5 stored procedures, 3 functions, 3 CHECK constraints, and a large index set. The web application supports user management, CRUD for pets, the full application-review-adoption-follow-up lifecycle, a dashboard, a searchable adoption directory, a SQL query gallery, and the required security and audit controls.
+
+The verification shows that the database builds cleanly, the application pages operate, all 13 SQL examples execute, and the concurrency tests pass. The final report also documents the design decisions that were not fully represented before: the corrected 1:1/M:N relationships, the `pending_slot` uniqueness mechanism, the `fk_app_pet_history` deletion policy, the age-estimate rule, and the SQL-versus-PDM CHECK ownership.
+
+Future work could add email or in-app notifications for review results and follow-up reminders, a richer analytics export, an accessible data-export API, scheduled backups, and additional browser-automation coverage. The Playwright suites are already present and can be added to continuous integration once the browser runtime is available.
+
+# Appendix A. SQL Script Inventory
+
+Table A-1. Database scripts and migration files
+
+| File | Contents |
 |---|---|
-| `sql/01_create_database.sql` | 建库 + 13 张表 + 约束 + 索引 |
-| `sql/02_views_indexes_triggers_procedures.sql` | 3 视图、4 触发器、3 存储过程、3 函数、索引 |
-| `sql/03_sample_data.sql` | 示例数据（4 收容所、6 用户、16 宠物、6 申请等） |
-| `sql/04_nine_query_types.sql` | 9 类查询完整脚本 |
+| sql/01_create_database.sql | Database, 13 tables, primary keys, UNIQUE constraints, ALTER-added foreign keys and CHECK constraints, indexes, and pending_slot/uniqueness. |
+| sql/02_views_indexes_triggers_procedures.sql | 3 views, 4 triggers, 5 stored procedures, 3 stored functions. |
+| sql/03_sample_data.sql | Sample data: 4 shelters, 6 users, 16 pets, 6 applications, and related history/records. |
+| sql/04_nine_query_types.sql | The nine query categories with 13 examples. |
+| sql/migrations/001_pending.sql | Upgrade an older database with pending_slot and uq_pending_application. |
+| sql/migrations/002_pet_history.sql | Replace the old cascading pet reference with fk_app_pet_history RESTRICT. |
 
-## 附录 B：PowerDesigner 模型
+# Appendix B. PowerDesigner Models
 
-模型文件（CDM → LDM → PDM）由 PowerDesigner 16.5 制作，PDM 可导出 MySQL 脚本。模型的实体/联系/键详见本报告第 2 章。
+The source models are `models/PetAdoption.cdm`, `models/PetAdoption.ldm`, and `models/PetAdoption.pdm`, authored in PowerDesigner format. The CDM and LDM contain 12 entities and 17 relationships; the PDM contains 13 tables and 18 references. The PDM's original target DBMS is MySQL 5.0. The executable SQL targets MariaDB 10.11 or MySQL 8.0.31+, which is required for `INTERSECT` and `EXCEPT`.
+
+The three model figures in this report were rendered from the current XML using Graphviz, not copied from an older PowerDesigner screenshot. When opening the LDM in PowerDesigner, enable `Allow n-n relationships` under Model Options if the M:N relationship is not visible; this option is required for displaying many-to-many relationships in an LDM. The PDM retains the resolved bridge table and the physical uniqueness constraints. The report uses the same model state as the scripts: `pet_name` is removed, `age_months` is retained as the birth-date-unknown estimate, and the pending/record constraints are present.
