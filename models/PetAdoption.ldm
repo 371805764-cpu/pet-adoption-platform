@@ -245,24 +245,6 @@ LABL 0 Arial,8,N</a:FontList>
 <o:Entity Ref="o212"/>
 </c:Object>
 </o:EntitySymbol>
-<o:EntitySymbol Id="o284">
-<a:ModificationDate>1798034448</a:ModificationDate>
-<a:IconMode>-1</a:IconMode>
-<a:Rect>((98000,93800), (113000,104000))</a:Rect>
-<a:ShadowStyle>1</a:ShadowStyle>
-<a:LineColor>16711680</a:LineColor>
-<a:FillColor>8454016</a:FillColor>
-<a:ShadowColor>8421504</a:ShadowColor>
-<a:FontList>STRN 0 Arial,8,N
-DISPNAME 0 Arial,8,N
-Attributes 0 Arial,8,N
-EntityPrimaryAttribute 0 Arial,8,N
-Identifiers 0 Arial,8,N
-LABL 0 Arial,8,N</a:FontList>
-<c:Object>
-<o:Entity Ref="o221"/>
-</c:Object>
-</o:EntitySymbol>
 <o:EntitySymbol Id="o285">
 <a:ModificationDate>1798034448</a:ModificationDate>
 <a:IconMode>-1</a:IconMode>
@@ -596,48 +578,6 @@ DESTINATION 0 Arial,8,N</a:FontList>
 <o:Relationship Ref="o265"/>
 </c:Object>
 </o:RelationshipSymbol>
-<o:RelationshipSymbol Id="o268">
-<a:ModificationDate>1798034448</a:ModificationDate>
-<a:Rect>((53500,85800), (105500,93800))</a:Rect>
-<a:ListOfPoints>((53500,85800),(105500,93800))</a:ListOfPoints>
-<a:CornerStyle>2</a:CornerStyle>
-<a:ArrowStyle>1</a:ArrowStyle>
-<a:LineColor>16711680</a:LineColor>
-<a:ShadowColor>8421504</a:ShadowColor>
-<a:FontList>CENTER 0 Arial,8,N
-SOURCE 0 Arial,8,N
-DESTINATION 0 Arial,8,N</a:FontList>
-<c:SourceSymbol>
-<o:EntitySymbol Ref="o278"/>
-</c:SourceSymbol>
-<c:DestinationSymbol>
-<o:EntitySymbol Ref="o284"/>
-</c:DestinationSymbol>
-<c:Object>
-<o:Relationship Ref="o267"/>
-</c:Object>
-</o:RelationshipSymbol>
-<o:RelationshipSymbol Id="o270">
-<a:ModificationDate>1798034448</a:ModificationDate>
-<a:Rect>((79500,98900), (105500,101450))</a:Rect>
-<a:ListOfPoints>((79500,101450),(105500,98900))</a:ListOfPoints>
-<a:CornerStyle>2</a:CornerStyle>
-<a:ArrowStyle>1</a:ArrowStyle>
-<a:LineColor>16711680</a:LineColor>
-<a:ShadowColor>8421504</a:ShadowColor>
-<a:FontList>CENTER 0 Arial,8,N
-SOURCE 0 Arial,8,N
-DESTINATION 0 Arial,8,N</a:FontList>
-<c:SourceSymbol>
-<o:EntitySymbol Ref="o283"/>
-</c:SourceSymbol>
-<c:DestinationSymbol>
-<o:EntitySymbol Ref="o284"/>
-</c:DestinationSymbol>
-<c:Object>
-<o:Relationship Ref="o269"/>
-</c:Object>
-</o:RelationshipSymbol>
 <o:RelationshipSymbol Id="o272">
 <a:ModificationDate>1798034448</a:ModificationDate>
 <a:Rect>((27500,42100), (27500,118800))</a:Rect>
@@ -657,6 +597,27 @@ DESTINATION 0 Arial,8,N</a:FontList>
 </c:DestinationSymbol>
 <c:Object>
 <o:Relationship Ref="o271"/>
+</c:Object>
+</o:RelationshipSymbol>
+<o:RelationshipSymbol Id="o308">
+<a:ModificationDate>1798034448</a:ModificationDate>
+<a:Rect>((53500,68800),(79500,101450))</a:Rect>
+<a:ListOfPoints>((53500,68800),(79500,101450))</a:ListOfPoints>
+<a:CornerStyle>2</a:CornerStyle>
+<a:ArrowStyle>1</a:ArrowStyle>
+<a:LineColor>16711680</a:LineColor>
+<a:ShadowColor>8421504</a:ShadowColor>
+<a:FontList>CENTER 0 Arial,8,N
+SOURCE 0 Arial,8,N
+DESTINATION 0 Arial,8,N</a:FontList>
+<c:SourceSymbol>
+<o:EntitySymbol Ref="o278"/>
+</c:SourceSymbol>
+<c:DestinationSymbol>
+<o:EntitySymbol Ref="o283"/>
+</c:DestinationSymbol>
+<c:Object>
+<o:Relationship Ref="o307"/>
 </c:Object>
 </o:RelationshipSymbol>
 </c:Symbols>
@@ -1326,17 +1287,6 @@ DESTINATION 0 Arial,8,N</a:FontList>
 <a:DataType>A80</a:DataType>
 <a:Length>80</a:Length>
 <a:LogicalAttribute.Mandatory>1</a:LogicalAttribute.Mandatory>
-</o:EntityAttribute>
-<o:EntityAttribute Id="o156">
-<a:ObjectID>{AA2DE58B-6DF2-4421-86F1-62E94834BB49}</a:ObjectID>
-<a:Name>pet_name</a:Name>
-<a:Code>PET_NAME</a:Code>
-<a:CreationDate>1798034448</a:CreationDate>
-<a:Creator>admin</a:Creator>
-<a:ModificationDate>1798034448</a:ModificationDate>
-<a:Modifier>admin</a:Modifier>
-<a:DataType>A80</a:DataType>
-<a:Length>80</a:Length>
 </o:EntityAttribute>
 <o:EntityAttribute Id="o157">
 <a:ObjectID>{4E57C0C2-4147-43D6-8F79-1740C6BCB5B8}</a:ObjectID>
@@ -2061,81 +2011,6 @@ DESTINATION 0 Arial,8,N</a:FontList>
 </o:EntityAttribute>
 </c:Attributes>
 </o:Entity>
-<o:Entity Id="o221">
-<a:ObjectID>{86AA3741-9424-49F2-86C3-62147DE75788}</a:ObjectID>
-<a:Name>pet_volunteer_assignments</a:Name>
-<a:Code>PET_VOLUNTEER_ASSIGNMENTS</a:Code>
-<a:CreationDate>1798034448</a:CreationDate>
-<a:Creator>admin</a:Creator>
-<a:ModificationDate>1798034448</a:ModificationDate>
-<a:Modifier>admin</a:Modifier>
-<a:Comment>M:N bridge between pets and volunteers</a:Comment>
-<c:Identifiers>
-<o:Identifier Id="o226">
-<a:ObjectID>{1EDF230C-5D6A-48EC-80E0-1AF2C3EF4097}</a:ObjectID>
-<a:Name>pet_id_volunteer_id</a:Name>
-<a:Code>PET_ID_VOLUNTEER_ID</a:Code>
-<a:CreationDate>1798034448</a:CreationDate>
-<a:Creator>admin</a:Creator>
-<a:ModificationDate>1798034448</a:ModificationDate>
-<a:Modifier>admin</a:Modifier>
-<c:Identifier.Attributes>
-<o:EntityAttribute Ref="o222"/>
-<o:EntityAttribute Ref="o223"/>
-</c:Identifier.Attributes>
-</o:Identifier>
-</c:Identifiers>
-<c:PrimaryIdentifier>
-<o:Identifier Ref="o226"/>
-</c:PrimaryIdentifier>
-<c:Attributes>
-<o:EntityAttribute Id="o222">
-<a:ObjectID>{F1953E45-6FA1-4ABA-AB69-0611E4AEC678}</a:ObjectID>
-<a:Name>pet_id</a:Name>
-<a:Code>PET_ID</a:Code>
-<a:CreationDate>1798034448</a:CreationDate>
-<a:Creator>admin</a:Creator>
-<a:ModificationDate>1798034448</a:ModificationDate>
-<a:Modifier>admin</a:Modifier>
-<a:DataType>I</a:DataType>
-<a:LogicalAttribute.Mandatory>1</a:LogicalAttribute.Mandatory>
-</o:EntityAttribute>
-<o:EntityAttribute Id="o223">
-<a:ObjectID>{6963D051-A235-44E3-9BBF-7EAD21598D8A}</a:ObjectID>
-<a:Name>volunteer_id</a:Name>
-<a:Code>VOLUNTEER_ID</a:Code>
-<a:CreationDate>1798034448</a:CreationDate>
-<a:Creator>admin</a:Creator>
-<a:ModificationDate>1798034448</a:ModificationDate>
-<a:Modifier>admin</a:Modifier>
-<a:DataType>I</a:DataType>
-<a:LogicalAttribute.Mandatory>1</a:LogicalAttribute.Mandatory>
-</o:EntityAttribute>
-<o:EntityAttribute Id="o224">
-<a:ObjectID>{3FDBCE9C-DC96-4C60-BFCE-0F834AE1F2CB}</a:ObjectID>
-<a:Name>role</a:Name>
-<a:Code>ROLE</a:Code>
-<a:CreationDate>1798034448</a:CreationDate>
-<a:Creator>admin</a:Creator>
-<a:ModificationDate>1798034448</a:ModificationDate>
-<a:Modifier>admin</a:Modifier>
-<a:DataType>A60</a:DataType>
-<a:Length>60</a:Length>
-<a:LogicalAttribute.Mandatory>1</a:LogicalAttribute.Mandatory>
-</o:EntityAttribute>
-<o:EntityAttribute Id="o225">
-<a:ObjectID>{9B2CD2A7-0A2A-4031-A181-B25C975562A5}</a:ObjectID>
-<a:Name>assigned_at</a:Name>
-<a:Code>ASSIGNED_AT</a:Code>
-<a:CreationDate>1798034448</a:CreationDate>
-<a:Creator>admin</a:Creator>
-<a:ModificationDate>1798034448</a:ModificationDate>
-<a:Modifier>admin</a:Modifier>
-<a:DataType>D</a:DataType>
-<a:LogicalAttribute.Mandatory>1</a:LogicalAttribute.Mandatory>
-</o:EntityAttribute>
-</c:Attributes>
-</o:Entity>
 <o:Entity Id="o227">
 <a:ObjectID>{E2841424-E32E-469D-9CE0-6DFD08C1A7B8}</a:ObjectID>
 <a:Name>audit_logs</a:Name>
@@ -2262,8 +2137,8 @@ DESTINATION 0 Arial,8,N</a:FontList>
 <a:Creator>admin</a:Creator>
 <a:ModificationDate>1798034448</a:ModificationDate>
 <a:Modifier>admin</a:Modifier>
-<a:Entity1ToEntity2RoleCardinality>0..n</a:Entity1ToEntity2RoleCardinality>
-<a:Entity2ToEntity1RoleCardinality>0..1</a:Entity2ToEntity1RoleCardinality>
+<a:Entity1ToEntity2RoleCardinality>0..1</a:Entity1ToEntity2RoleCardinality>
+<a:Entity2ToEntity1RoleCardinality>1..1</a:Entity2ToEntity1RoleCardinality>
 <c:Object1>
 <o:Entity Ref="o101"/>
 </c:Object1>
@@ -2431,8 +2306,8 @@ DESTINATION 0 Arial,8,N</a:FontList>
 </o:Relationship>
 <o:Relationship Id="o247">
 <a:ObjectID>{9368D3A9-DC6A-437A-BACA-21E1BFD9A298}</a:ObjectID>
-<a:Name>fk_app_pet</a:Name>
-<a:Code>FK_APP_PET</a:Code>
+<a:Name>fk_app_pet_history</a:Name>
+<a:Code>FK_APP_PET_HISTORY</a:Code>
 <a:CreationDate>1798034448</a:CreationDate>
 <a:Creator>admin</a:Creator>
 <a:ModificationDate>1798034448</a:ModificationDate>
@@ -2507,8 +2382,8 @@ DESTINATION 0 Arial,8,N</a:FontList>
 <a:Creator>admin</a:Creator>
 <a:ModificationDate>1798034448</a:ModificationDate>
 <a:Modifier>admin</a:Modifier>
-<a:Entity1ToEntity2RoleCardinality>0..n</a:Entity1ToEntity2RoleCardinality>
-<a:Entity2ToEntity1RoleCardinality>0..1</a:Entity2ToEntity1RoleCardinality>
+<a:Entity1ToEntity2RoleCardinality>0..1</a:Entity1ToEntity2RoleCardinality>
+<a:Entity2ToEntity1RoleCardinality>1..1</a:Entity2ToEntity1RoleCardinality>
 <c:Object1>
 <o:Entity Ref="o171"/>
 </c:Object1>
@@ -2542,8 +2417,8 @@ DESTINATION 0 Arial,8,N</a:FontList>
 <a:Creator>admin</a:Creator>
 <a:ModificationDate>1798034448</a:ModificationDate>
 <a:Modifier>admin</a:Modifier>
-<a:Entity1ToEntity2RoleCardinality>0..n</a:Entity1ToEntity2RoleCardinality>
-<a:Entity2ToEntity1RoleCardinality>0..1</a:Entity2ToEntity1RoleCardinality>
+<a:Entity1ToEntity2RoleCardinality>0..1</a:Entity1ToEntity2RoleCardinality>
+<a:Entity2ToEntity1RoleCardinality>1..1</a:Entity2ToEntity1RoleCardinality>
 <c:Object1>
 <o:Entity Ref="o151"/>
 </c:Object1>
@@ -2779,76 +2654,6 @@ DESTINATION 0 Arial,8,N</a:FontList>
 <o:Identifier Ref="o139"/>
 </c:ParentIdentifier>
 </o:Relationship>
-<o:Relationship Id="o267">
-<a:ObjectID>{4F759169-E71D-4758-A16D-73CEC9C3E85F}</a:ObjectID>
-<a:Name>fk_pva_pet</a:Name>
-<a:Code>FK_PVA_PET</a:Code>
-<a:CreationDate>1798034448</a:CreationDate>
-<a:Creator>admin</a:Creator>
-<a:ModificationDate>1798034448</a:ModificationDate>
-<a:Modifier>admin</a:Modifier>
-<a:Entity1ToEntity2RoleCardinality>0..n</a:Entity1ToEntity2RoleCardinality>
-<a:Entity2ToEntity1RoleCardinality>1..1</a:Entity2ToEntity1RoleCardinality>
-<c:Object1>
-<o:Entity Ref="o151"/>
-</c:Object1>
-<c:Object2>
-<o:Entity Ref="o221"/>
-</c:Object2>
-<c:Joins>
-<o:RelationshipJoin Id="o303">
-<a:ObjectID>{9E83AB4A-F7CA-4058-9B62-E0DAAFBD9DC2}</a:ObjectID>
-<a:CreationDate>1798034448</a:CreationDate>
-<a:Creator>admin</a:Creator>
-<a:ModificationDate>1798034448</a:ModificationDate>
-<a:Modifier>admin</a:Modifier>
-<c:Object1>
-<o:EntityAttribute Ref="o152"/>
-</c:Object1>
-<c:Object2>
-<o:EntityAttribute Ref="o222"/>
-</c:Object2>
-</o:RelationshipJoin>
-</c:Joins>
-<c:ParentIdentifier>
-<o:Identifier Ref="o170"/>
-</c:ParentIdentifier>
-</o:Relationship>
-<o:Relationship Id="o269">
-<a:ObjectID>{4165DD3F-DD55-49D8-933E-034F83D347A1}</a:ObjectID>
-<a:Name>fk_pva_vol</a:Name>
-<a:Code>FK_PVA_VOL</a:Code>
-<a:CreationDate>1798034448</a:CreationDate>
-<a:Creator>admin</a:Creator>
-<a:ModificationDate>1798034448</a:ModificationDate>
-<a:Modifier>admin</a:Modifier>
-<a:Entity1ToEntity2RoleCardinality>0..n</a:Entity1ToEntity2RoleCardinality>
-<a:Entity2ToEntity1RoleCardinality>1..1</a:Entity2ToEntity1RoleCardinality>
-<c:Object1>
-<o:Entity Ref="o212"/>
-</c:Object1>
-<c:Object2>
-<o:Entity Ref="o221"/>
-</c:Object2>
-<c:Joins>
-<o:RelationshipJoin Id="o304">
-<a:ObjectID>{A7C8EF29-F458-4B15-B7D6-55BDD6CAFD03}</a:ObjectID>
-<a:CreationDate>1798034448</a:CreationDate>
-<a:Creator>admin</a:Creator>
-<a:ModificationDate>1798034448</a:ModificationDate>
-<a:Modifier>admin</a:Modifier>
-<c:Object1>
-<o:EntityAttribute Ref="o213"/>
-</c:Object1>
-<c:Object2>
-<o:EntityAttribute Ref="o223"/>
-</c:Object2>
-</o:RelationshipJoin>
-</c:Joins>
-<c:ParentIdentifier>
-<o:Identifier Ref="o220"/>
-</c:ParentIdentifier>
-</o:Relationship>
 <o:Relationship Id="o271">
 <a:ObjectID>{DBCFE5E3-DEC0-4B95-8409-44AB03C315EF}</a:ObjectID>
 <a:Name>fk_log_user</a:Name>
@@ -2883,6 +2688,23 @@ DESTINATION 0 Arial,8,N</a:FontList>
 <c:ParentIdentifier>
 <o:Identifier Ref="o113"/>
 </c:ParentIdentifier>
+</o:Relationship>
+<o:Relationship Id="o307">
+<a:ObjectID>{41EDC5EF-DD31-4856-95D4-CBB4050E3224}</a:ObjectID>
+<a:Name>rel_pet_volunteers</a:Name>
+<a:Code>REL_PET_VOLUNTEERS</a:Code>
+<a:CreationDate>1798034448</a:CreationDate>
+<a:Creator>admin</a:Creator>
+<a:ModificationDate>1798034448</a:ModificationDate>
+<a:Modifier>admin</a:Modifier>
+<a:Entity1ToEntity2RoleCardinality>0..n</a:Entity1ToEntity2RoleCardinality>
+<a:Entity2ToEntity1RoleCardinality>0..n</a:Entity2ToEntity1RoleCardinality>
+<c:Object1>
+<o:Entity Ref="o151"/>
+</c:Object1>
+<c:Object2>
+<o:Entity Ref="o212"/>
+</c:Object2>
 </o:Relationship>
 </c:Relationships>
 <c:DefaultGroups>

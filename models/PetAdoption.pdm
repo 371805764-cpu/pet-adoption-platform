@@ -1145,6 +1145,30 @@ DESTINATION 0 Arial,8,N</a:FontList>
 <c:PrimaryKey>
 <o:Key Ref="o127"/>
 </c:PrimaryKey>
+<c:Indexes>
+<o:Index Id="o370">
+<a:ObjectID>{7927D291-2CE9-43E0-B184-4FEA868EC60D}</a:ObjectID>
+<a:Name>uq_profile_user</a:Name>
+<a:Code>UQ_PROFILE_USER</a:Code>
+<a:CreationDate>1798034448</a:CreationDate>
+<a:Creator>admin</a:Creator>
+<a:ModificationDate>1798034448</a:ModificationDate>
+<a:Modifier>admin</a:Modifier>
+<a:Unique>1</a:Unique>
+<c:IndexColumns>
+<o:IndexColumn Id="o371">
+<a:ObjectID>{390B460A-C14E-4CC2-86B0-4BE7798C48F5}</a:ObjectID>
+<a:CreationDate>1798034448</a:CreationDate>
+<a:Creator>admin</a:Creator>
+<a:ModificationDate>1798034448</a:ModificationDate>
+<a:Modifier>admin</a:Modifier>
+<c:Column>
+<o:Column Ref="o116"/>
+</c:Column>
+</o:IndexColumn>
+</c:IndexColumns>
+</o:Index>
+</c:Indexes>
 </o:Table>
 <o:Table Id="o128">
 <a:ObjectID>{9D39FBA3-1D56-41C3-88D7-67BF9F7AAADE}</a:ObjectID>
@@ -1573,17 +1597,6 @@ DESTINATION 0 Arial,8,N</a:FontList>
 <a:DataType>varchar(80)</a:DataType>
 <a:Length>80</a:Length>
 <a:Column.Mandatory>1</a:Column.Mandatory>
-</o:Column>
-<o:Column Id="o156">
-<a:ObjectID>{E8969D09-89F7-4EE9-914A-DE035085EF18}</a:ObjectID>
-<a:Name>pet_name</a:Name>
-<a:Code>PET_NAME</a:Code>
-<a:CreationDate>1798034448</a:CreationDate>
-<a:Creator>admin</a:Creator>
-<a:ModificationDate>1798034448</a:ModificationDate>
-<a:Modifier>admin</a:Modifier>
-<a:DataType>varchar(80)</a:DataType>
-<a:Length>80</a:Length>
 </o:Column>
 <o:Column Id="o157">
 <a:ObjectID>{AA7DEC9E-D18E-4282-8F9E-B667F3B150EC}</a:ObjectID>
@@ -2016,6 +2029,16 @@ DESTINATION 0 Arial,8,N</a:FontList>
 <a:DataType>datetime</a:DataType>
 <a:Column.Mandatory>1</a:Column.Mandatory>
 </o:Column>
+<o:Column Id="o365">
+<a:ObjectID>{1E8DB39A-8D2C-4D6C-BD77-74E1F1CEEEEB}</a:ObjectID>
+<a:Name>pending_slot</a:Name>
+<a:Code>PENDING_SLOT</a:Code>
+<a:CreationDate>1798034448</a:CreationDate>
+<a:Creator>admin</a:Creator>
+<a:ModificationDate>1798034448</a:ModificationDate>
+<a:Modifier>admin</a:Modifier>
+<a:DataType>tinyint(1)</a:DataType>
+<a:Comment>Generated: 1 while pending, NULL otherwise</a:Comment></o:Column>
 </c:Columns>
 <c:Keys>
 <o:Key Id="o182">
@@ -2135,6 +2158,48 @@ DESTINATION 0 Arial,8,N</a:FontList>
 <a:Modifier>admin</a:Modifier>
 <c:Column>
 <o:Column Ref="o181"/>
+</c:Column>
+</o:IndexColumn>
+</c:IndexColumns>
+</o:Index>
+<o:Index Id="o366">
+<a:ObjectID>{E02AF28C-3523-4B10-9CE1-739939E544E0}</a:ObjectID>
+<a:Name>uq_pending_application</a:Name>
+<a:Code>UQ_PENDING_APPLICATION</a:Code>
+<a:CreationDate>1798034448</a:CreationDate>
+<a:Creator>admin</a:Creator>
+<a:ModificationDate>1798034448</a:ModificationDate>
+<a:Modifier>admin</a:Modifier>
+<a:Unique>1</a:Unique>
+<c:IndexColumns>
+<o:IndexColumn Id="o367">
+<a:ObjectID>{BB8DD298-CE06-4C54-AD0F-217159D95A81}</a:ObjectID>
+<a:CreationDate>1798034448</a:CreationDate>
+<a:Creator>admin</a:Creator>
+<a:ModificationDate>1798034448</a:ModificationDate>
+<a:Modifier>admin</a:Modifier>
+<c:Column>
+<o:Column Ref="o173"/>
+</c:Column>
+</o:IndexColumn>
+<o:IndexColumn Id="o368">
+<a:ObjectID>{8F126690-6C14-4115-AE92-B0D9835F89E8}</a:ObjectID>
+<a:CreationDate>1798034448</a:CreationDate>
+<a:Creator>admin</a:Creator>
+<a:ModificationDate>1798034448</a:ModificationDate>
+<a:Modifier>admin</a:Modifier>
+<c:Column>
+<o:Column Ref="o174"/>
+</c:Column>
+</o:IndexColumn>
+<o:IndexColumn Id="o369">
+<a:ObjectID>{6AF37C21-DCD7-4BAC-87E8-F02645048868}</a:ObjectID>
+<a:CreationDate>1798034448</a:CreationDate>
+<a:Creator>admin</a:Creator>
+<a:ModificationDate>1798034448</a:ModificationDate>
+<a:Modifier>admin</a:Modifier>
+<c:Column>
+<o:Column Ref="o365"/>
 </c:Column>
 </o:IndexColumn>
 </c:IndexColumns>
@@ -3171,8 +3236,8 @@ DESTINATION 0 Arial,8,N</a:FontList>
 </o:Reference>
 <o:Reference Id="o271">
 <a:ObjectID>{54F20C2A-0F2B-4AD2-8961-04CA86A18556}</a:ObjectID>
-<a:Name>fk_app_pet</a:Name>
-<a:Code>FK_APP_PET</a:Code>
+<a:Name>fk_app_pet_history</a:Name>
+<a:Code>FK_APP_PET_HISTORY</a:Code>
 <a:CreationDate>1798034448</a:CreationDate>
 <a:Creator>admin</a:Creator>
 <a:ModificationDate>1798034448</a:ModificationDate>
