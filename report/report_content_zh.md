@@ -242,7 +242,7 @@ ORDER BY v.full_name;
 | 服务端 | PHP 8.3、PDO 预处理语句、服务端渲染页面。 |
 | 数据库 | MariaDB 10.11（验证版本 10.11.20）；SQL 也支持满足集合运算要求的 MySQL 8.0.31+。 |
 | Web 服务器 | XAMPP 中的 Apache 2.4；验证运行时也使用 PHP 内置开发服务器。 |
-| 模型 | PowerDesigner 16.5 的 CDM/LDM/PDM 文件；本报告中的图由当前模型 XML 通过 Graphviz 渲染。 |
+| 模型 | PowerDesigner 16.5 的 CDM/LDM/PDM 文件；本报告中的图由 PowerDesigner 16.7.1 从这些模型直接导出。 |
 
 ## 4.2 目录结构
 
@@ -367,4 +367,4 @@ pet_adoption/
 
 源模型为 `models/PetAdoption.cdm`、`models/PetAdoption.ldm` 和 `models/PetAdoption.pdm`，使用 PowerDesigner 格式。CDM 和 LDM 包含 12 个实体和 17 个联系；PDM 包含 13 张表和 18 个引用。PDM 的原始目标 DBMS 是 MySQL 5.0；可执行 SQL 面向 MariaDB 10.11 或 MySQL 8.0.31+，因为 `INTERSECT` 和 `EXCEPT` 需要该版本。
 
-本报告中的三张模型图由当前模型 XML 通过 Graphviz 渲染，不是复制自旧的 PowerDesigner 截图。在 PowerDesigner 中打开 LDM 时，如果看不到多对多联系，需要在 Model Options 中勾选 `Allow n-n relationships`；LDM 显示多对多联系需要这个选项。PDM 保留解析后的桥表和物理唯一约束。报告、模型和脚本保持一致：`pet_name` 已删除，`age_months` 仅作为出生日期未知时的估算保留，待处理申请约束和领养记录约束均已包含。
+本报告中的三张模型图由 PowerDesigner 16.7.1 从当前模型直接导出。在 PowerDesigner 中打开 LDM 时，如果看不到多对多联系，需要在 Model Options 中勾选 `Allow n-n relationships`；LDM 显示多对多联系需要这个选项。PDM 保留解析后的桥表和物理唯一约束。报告、模型和脚本保持一致：`pet_name` 已删除，`age_months` 仅作为出生日期未知时的估算保留，待处理申请约束和领养记录约束均已包含。

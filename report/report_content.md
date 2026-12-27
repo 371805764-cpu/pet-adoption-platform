@@ -242,7 +242,7 @@ Table 4-1. Technology stack
 | Server | PHP 8.3, PDO with prepared statements, server-rendered pages. |
 | Database | MariaDB 10.11 (verified 10.11.20); SQL also supports MySQL 8.0.31+ for the required set operations. |
 | Web server | Apache 2.4 in XAMPP; the verification runtime also used PHP's built-in development server. |
-| Models | PowerDesigner 16.5 CDM/LDM/PDM files; diagrams in this report were rendered from the current model XML with Graphviz. |
+| Models | PowerDesigner 16.5 CDM/LDM/PDM files; diagrams in this report were exported from these models with PowerDesigner 16.7.1. |
 
 ## 4.2 Directory Structure
 
@@ -367,4 +367,4 @@ Table A-1. Database scripts and migration files
 
 The source models are `models/PetAdoption.cdm`, `models/PetAdoption.ldm`, and `models/PetAdoption.pdm`, authored in PowerDesigner format. The CDM and LDM contain 12 entities and 17 relationships; the PDM contains 13 tables and 18 references. The PDM's original target DBMS is MySQL 5.0. The executable SQL targets MariaDB 10.11 or MySQL 8.0.31+, which is required for `INTERSECT` and `EXCEPT`.
 
-The three model figures in this report were rendered from the current XML using Graphviz, not copied from an older PowerDesigner screenshot. When opening the LDM in PowerDesigner, enable `Allow n-n relationships` under Model Options if the M:N relationship is not visible; this option is required for displaying many-to-many relationships in an LDM. The PDM retains the resolved bridge table and the physical uniqueness constraints. The report uses the same model state as the scripts: `pet_name` is removed, `age_months` is retained as the birth-date-unknown estimate, and the pending/record constraints are present.
+The three model figures in this report were exported directly from the PowerDesigner models with PowerDesigner 16.7.1. When opening the LDM in PowerDesigner, enable `Allow n-n relationships` under Model Options if the M:N relationship is not visible; this option is required for displaying many-to-many relationships in an LDM. The PDM retains the resolved bridge table and the physical uniqueness constraints. The report uses the same model state as the scripts: `pet_name` is removed, `age_months` is retained as the birth-date-unknown estimate, and the pending/record constraints are present.
