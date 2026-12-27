@@ -37,6 +37,7 @@ $applyError = null;
 
 // Handle the adoption application form
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['apply'])) {
+    verify_csrf();
     if (!is_logged_in()) {
         redirect($loginUrl);
     }
@@ -153,6 +154,7 @@ require __DIR__ . '/includes/portrait.php';
                     </div>
                 <?php endif; ?>
                 <form method="post" class="adoption-form">
+                    <?= csrf_field() ?>
                     <input type="hidden" name="apply" value="1">
                     <div class="mb-3">
                         <label class="form-label" for="motivation">Why do you want to adopt <?= e($pet['nickname']) ?>? *</label>

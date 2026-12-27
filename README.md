@@ -20,6 +20,7 @@ Database System final assignment: a web-based pet adoption platform built with *
 
 - Windows with **XAMPP** (Apache 2.4 + PHP 8.3 + MySQL/MariaDB on port 3306)
 - Web browser
+- Database: **MariaDB 10.11**, or **MySQL 8.0.31+** (the set-operation queries use `INTERSECT` / `EXCEPT`)
 
 ## Local setup (Windows + XAMPP)
 
@@ -119,3 +120,4 @@ external chart services are required.
   subquery, correlated subquery, set operations (UNION/INTERSECT/EXCEPT), multi-table join
   and division query.
 - This repository is for a university course assignment; all sample data is fictional.
+- The unused `pets.pet_name` column was removed; use `nickname`. `age_months` is kept only as the estimated age when `birth_date` is unknown; when a birth date exists, the application computes the age from it.

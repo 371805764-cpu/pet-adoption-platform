@@ -14,6 +14,7 @@ if ($recordId && !$adoptedOn) {
 
 // Add a new follow-up visit
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_visit'])) {
+    verify_csrf();
     $visitDate = $_POST['visit_date'] ?? '';
     $parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $visitDate);
     if (!$adoptedOn || !$parsed || $parsed->format('Y-m-d') !== $visitDate || $visitDate < $adoptedOn || $visitDate > $today) {
@@ -85,6 +86,7 @@ require __DIR__ . '/../includes/header.php';
             <div class="care-panel">
                 <h2>Log a visit</h2>
                 <form method="post">
+                    <?= csrf_field() ?>
                     <input type="hidden" name="add_visit" value="1">
                     <input type="hidden" name="record_id" value="<?= $recordId ?>">
                     <div class="mb-2">

@@ -13,9 +13,8 @@ INSERT INTO shelters (name, address, city, province, contact_phone, contact_emai
 ('Moonlight Paws Sanctuary',     '9 Phoenix Hill Road, Bao''an District', 'Shenzhen', 'Guangdong', '0755-80001004', 'service@moonlightpaws.example', 40, '2021-05-10');
 
 -- ---------------------------------------------------------------------
--- users  (password for all sample accounts: 123456 -> hashed with PHP)
---   We insert placeholder hash text; the application will use password_verify.
---   admin / admin123
+-- users  (admin: admin123; all other sample accounts: 123456)
+--   The hashes below are real bcrypt hashes; the application uses password_verify().
 -- ---------------------------------------------------------------------
 INSERT INTO users (username, password_hash, email, full_name, role, status) VALUES
 ('admin',     '$2y$10$RUMEAZmw79HH.s6k.ozkhOspibE9fd3UaIVcUTrEv9Rr/pFR71RZu', 'admin@pawhome.example',   'System Administrator', 'admin', 'active'),
@@ -68,23 +67,23 @@ INSERT INTO breeds (category_id, breed_name, size_class) VALUES
 -- ---------------------------------------------------------------------
 -- pets  (16 pets across shelters / breeds / statuses)
 -- ---------------------------------------------------------------------
-INSERT INTO pets (shelter_id, breed_id, nickname, pet_name, birth_date, age_months, gender, color, personality, weight_kg, health_status, status, intake_date, description) VALUES
-(1, 1, 'Lucky',   NULL, '2022-03-10', 33, 'male',   'Golden',      'Friendly, energetic, loves to fetch',          28.50, 'healthy',     'available', '2024-01-15', 'A cheerful golden retriever who gets along with kids.'),
-(1, 3, 'Mochi',   NULL, '2023-06-01', 18, 'female', 'Red',         'Shy at first, loyal, quiet',                   9.20, 'healthy',     'available', '2024-03-20', 'A calm Shiba Inu, best in a quiet home.'),
-(1, 6, 'Coco',    NULL, '2021-11-05', 37, 'female', 'Orange tabby', 'Gentle, lap cat, independent',                 4.10, 'healthy',     'adopted',   '2023-09-05', 'A mellow cat adopted by an early applicant.'),
-(2, 2, 'Max',     NULL, '2020-05-22', 42, 'male',   'Black',       'Playful, patient, food-motivated',            31.00, 'healthy',     'available', '2024-02-10', 'An older Labrador with a big heart.'),
-(2, 7, 'Snowball',NULL, '2022-09-18', 27, 'female', 'Silver',      'Independent, curious, chatty',                  5.60, 'healthy',     'available', '2024-04-02', 'A British Shorthair who enjoys sunny spots.'),
-(2, 10,'Peanut',  NULL, '2023-01-12', 23, 'male',   'White and tan','Calm, cuddly, easy-going',                     1.80, 'healthy',     'available', '2024-05-10', 'A friendly Holland Lop rabbit.'),
-(3, 4, 'Bella',   NULL, '2021-08-14', 40, 'female', 'Chocolate',   'Smart, affectionate, trainable',                6.00, 'healthy',     'available', '2023-12-01', 'A toy poodle looking for a loving home.'),
-(3, 5, 'Buddy',   NULL, '2019-02-20', 70, 'male',   'Brown',       'Calm, always happy, great with people',        18.00, 'healthy',     'available', '2023-10-15', 'A mixed breed who loves long walks.'),
-(3, 9, 'Mia',     NULL, '2022-12-03', 24, 'female', 'White',       'Sweet, curious, needs brushing',                 3.50, 'healthy',     'pending',   '2024-02-28', 'A Persian cat awaiting an application review.'),
-(4, 12,'Kiwi',    NULL, '2023-04-09', 20, 'male',   'Yellow',      'Vocal, social, playful',                         0.10, 'healthy',     'available', '2024-06-01', 'A tame cockatiel who loves attention.'),
-(4, 13,'Sky',     NULL, '2022-07-30', 29, 'unknown','Blue',        'Lively, cheerful, chirpy',                       0.04, 'healthy',     'available', '2024-06-15', 'A budgerigar with a bright personality.'),
-(1, 8, 'Daisy',   NULL, '2023-08-25', 16, 'female', 'Cream',       'Gentle, playful, loves company',                 4.80, 'treatment',   'available', '2024-04-20', 'A Ragdoll recovering from a mild cold.'),
-(2, 11,'Oreo',    NULL, '2024-01-05', 11, 'male',   'Black and white','Lively, curious, tiny',                       0.70, 'healthy',     'available', '2024-05-25', 'A Netherland Dwarf rabbit full of energy.'),
-(3, 1, 'Sunny',   NULL, '2023-01-19', 23, 'female', 'Golden',      'Warm, social, loves water',                    20.00, 'healthy',     'available', '2024-01-30', 'A young golden retriever with a big smile.'),
-(4, 14,'Shelly',  NULL, '2020-04-12', 56, 'female', 'Green',       'Quiet, low-maintenance, gentle',                 0.30, 'healthy',     'available', '2024-03-05', 'A red-eared slider for a calm home.'),
-(1, 6, 'Shadow',  NULL, '2022-02-02', 34, 'male',   'Black',       'Independent, cautious, quiet',                   4.50, 'special_care','available', '2024-02-20', 'A shy cat who needs a patient owner.');
+INSERT INTO pets (shelter_id, breed_id, nickname, birth_date, age_months, gender, color, personality, weight_kg, health_status, status, intake_date, description) VALUES
+    (1, 1, 'Lucky', '2022-03-10', 33, 'male', 'Golden', 'Friendly, energetic, loves to fetch', 28.50, 'healthy', 'available', '2024-01-15', 'A cheerful golden retriever who gets along with kids.'),
+    (1, 3, 'Mochi', '2023-06-01', 18, 'female', 'Red', 'Shy at first, loyal, quiet', 9.20, 'healthy', 'available', '2024-03-20', 'A calm Shiba Inu, best in a quiet home.'),
+    (1, 6, 'Coco', '2021-11-05', 37, 'female', 'Orange tabby', 'Gentle, lap cat, independent', 4.10, 'healthy', 'adopted', '2023-09-05', 'A mellow cat adopted by an early applicant.'),
+    (2, 2, 'Max', '2020-05-22', 42, 'male', 'Black', 'Playful, patient, food-motivated', 31.00, 'healthy', 'available', '2024-02-10', 'An older Labrador with a big heart.'),
+    (2, 7, 'Snowball', '2022-09-18', 27, 'female', 'Silver', 'Independent, curious, chatty', 5.60, 'healthy', 'available', '2024-04-02', 'A British Shorthair who enjoys sunny spots.'),
+    (2, 10, 'Peanut', '2023-01-12', 23, 'male', 'White and tan', 'Calm, cuddly, easy-going', 1.80, 'healthy', 'available', '2024-05-10', 'A friendly Holland Lop rabbit.'),
+    (3, 4, 'Bella', '2021-08-14', 40, 'female', 'Chocolate', 'Smart, affectionate, trainable', 6.00, 'healthy', 'available', '2023-12-01', 'A toy poodle looking for a loving home.'),
+    (3, 5, 'Buddy', '2019-02-20', 70, 'male', 'Brown', 'Calm, always happy, great with people', 18.00, 'healthy', 'available', '2023-10-15', 'A mixed breed who loves long walks.'),
+    (3, 9, 'Mia', '2022-12-03', 24, 'female', 'White', 'Sweet, curious, needs brushing', 3.50, 'healthy', 'pending', '2024-02-28', 'A Persian cat awaiting an application review.'),
+    (4, 12, 'Kiwi', '2023-04-09', 20, 'male', 'Yellow', 'Vocal, social, playful', 0.10, 'healthy', 'available', '2024-06-01', 'A tame cockatiel who loves attention.'),
+    (4, 13, 'Sky', '2022-07-30', 29, 'unknown', 'Blue', 'Lively, cheerful, chirpy', 0.04, 'healthy', 'available', '2024-06-15', 'A budgerigar with a bright personality.'),
+    (1, 8, 'Daisy', '2023-08-25', 16, 'female', 'Cream', 'Gentle, playful, loves company', 4.80, 'treatment', 'available', '2024-04-20', 'A Ragdoll recovering from a mild cold.'),
+    (2, 11, 'Oreo', '2024-01-05', 11, 'male', 'Black and white', 'Lively, curious, tiny', 0.70, 'healthy', 'available', '2024-05-25', 'A Netherland Dwarf rabbit full of energy.'),
+    (3, 1, 'Sunny', '2023-01-19', 23, 'female', 'Golden', 'Warm, social, loves water', 20.00, 'healthy', 'available', '2024-01-30', 'A young golden retriever with a big smile.'),
+    (4, 14, 'Shelly', '2020-04-12', 56, 'female', 'Green', 'Quiet, low-maintenance, gentle', 0.30, 'healthy', 'available', '2024-03-05', 'A red-eared slider for a calm home.'),
+    (1, 6, 'Shadow', '2022-02-02', 34, 'male', 'Black', 'Independent, cautious, quiet', 4.50, 'special_care', 'available', '2024-02-20', 'A shy cat who needs a patient owner.');
 
 -- ---------------------------------------------------------------------
 -- volunteers

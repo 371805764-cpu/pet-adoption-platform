@@ -13,6 +13,7 @@ $error = null;
 $username = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    verify_csrf();
     $username = trim($_POST['username'] ?? '');
     $password = (string)($_POST['password'] ?? '');
 

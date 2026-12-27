@@ -32,6 +32,7 @@ $profile->execute([$u['user_id']]);
 $profile = $profile->fetch() ?: [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_profile'])) {
+    verify_csrf();
     $limits = ['phone'=>30, 'province'=>80, 'city'=>80, 'district'=>80, 'occupation'=>80];
     foreach ($limits as $field=>$limit) {
         $profile[$field] = trim($_POST[$field] ?? '');
@@ -60,6 +61,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_profile'])) {
             $stmt->execute([$profile['gender'], $profile['birth_date'], $profile['province'],
                 $profile['city'], $profile['district'], $profile['phone'], $profile['occupation'],
                 $profile['housing_type'], $profile['has_other_pets'], $u['user_id']]);
+            audit('update_profile', 'user_profiles', $u['user_id'], 'Updated personal profile');
             flash('Profile updated.');
             redirect('my_applications.php');
         } catch (PDOException $ex) {
@@ -158,6 +160,7 @@ require __DIR__ . '/includes/header.php';
     <details id="profile" class="profile-box" <?= (!$apps || $profileErrors) ? 'open' : '' ?>>
         <summary>My personal profile</summary>
 <form method="post" class="profile-form" action="#profile">
+    <?= csrf_field() ?>
     <?php if ($profileErrors): ?>
         <div class="alert alert-danger" role="alert">
             <?php foreach ($profileErrors as $error): ?><div><?= e($error) ?></div><?php endforeach; ?>

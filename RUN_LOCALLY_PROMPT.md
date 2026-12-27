@@ -25,7 +25,7 @@
 1. 本机有一个 Apache（或其它 PHP Web 服务器）在 **80 端口** 提供 `htdocs/` 的内容，
    访问路径是 `/pet_adoption/`（即 `htdocs` 要放到 Web 根目录下的 `pet_adoption/` 目录）。
 2. 本机 MySQL/MariaDB 在 **3306 端口** 运行，存在 `pet_adoption` 库、13 张表、3 视图、
-   4 触发器、3 存储过程/函数，并且有示例数据。
+   4 触发器、5 存储过程、3 存储函数，并且有示例数据。
 3. 浏览器访问 `http://localhost/pet_adoption/index.php` 返回 HTTP 200，页面标题是
    `Find Your New Best Friend | PawHome`，并能看到宠物列表（示例数据里有 16 只宠物）。
 4. 登录页 `http://localhost/pet_adoption/login.php` 能用演示账号登录成功：

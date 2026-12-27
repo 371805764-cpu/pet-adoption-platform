@@ -23,6 +23,7 @@ if (!$registering) unset($fields['full_name'], $fields['email'], $fields['passwo
             </ul>
         <?php endif; ?>
         <form method="post">
+            <?= csrf_field() ?>
             <?php foreach ($fields as $key => [$label, $type, $auto, $hint, $max]): ?>
                 <div class="account-field field-<?= $key ?>">
                     <label for="<?= $key ?>"><?= $label ?></label>

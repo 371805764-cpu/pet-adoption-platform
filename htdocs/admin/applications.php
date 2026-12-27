@@ -5,6 +5,7 @@ require_once __DIR__ . '/../includes/portrait.php';
 
 // ---------- Review actions ----------
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['review'])) {
+    verify_csrf();
     $appId   = (int)$_POST['application_id'];
     $action  = $_POST['decision'];          // approve | reject
     $comment = trim($_POST['comment'] ?? '');
@@ -137,6 +138,7 @@ require __DIR__ . '/../includes/header.php';
                     <p class="alert alert-warning">Approving this request will close <?= (int)$a['other_pending'] ?> other pending <?= (int)$a['other_pending'] === 1 ? 'application' : 'applications' ?> for this pet.</p>
                 <?php endif; ?>
                 <form method="post" class="review-form">
+                    <?= csrf_field() ?>
                     <input type="hidden" name="review" value="1">
                     <input type="hidden" name="application_id" value="<?= (int)$a['application_id'] ?>">
                     <div class="review-note">
